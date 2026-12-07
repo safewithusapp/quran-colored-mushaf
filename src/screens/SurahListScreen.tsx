@@ -24,7 +24,7 @@ export default function SurahListScreen() {
       <FlatList
         data={CHAPTERS}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
+        renderItem={({ item }: { item: Chapter }) => (
           <Pressable
             style={styles.row}
             onPress={() =>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import DailyVerseModal from '@/components/DailyVerseModal';
+import DailyVerseModal from '@/components/modals/DailyVerseModal';
 import { APP_COLORS } from '@/theme/colors';
 
 // 🏠 الشاشة الرئيسية — تفتح آية اليوم تلقائيًا، وفيها زر الدخول للمصحف

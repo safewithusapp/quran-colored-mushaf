@@ -1,0 +1,41 @@
+/**
+ * 📖 verseService — كل ما يخص بيانات الآيات والسور
+ * الشاشات تستدعي هذه الخدمة، ما تتعامل مباشرة مع الملفات
+ */
+import allVerses from '@/data/all-verses.json';
+import chapters from '@/data/chapters.json';
+
+export interface VerseRecord {
+  s: number; // رقم السورة
+  v: number; // رقم الآية
+  t: string; // نص الآية (عثماني)
+  n: string; // اسم السورة
+}
+
+export interface Chapter {
+  id: number;
+  name: string;
+  transliteration: string;
+  translation: string;
+  type: 'meccan' | 'medinan';
+  total_verses: number;
+}
+
+export const ALL_VERSES = allVerses as VerseRecord[];
+export const ALL_CHAPTERS = chapters as Chapter[];
+export const TOTAL_VERSES = ALL_VERSES.length; // 6236
+
+/** اجلب بيانات سورة بالرقم */
+export function getChapter(surahId: number): Chapter | undefined {
+  return ALL_CHAPTERS.find((c) => c.id === surahId);
+}
+
+/** اجلب آيات سورة معينة */
+export function getChapterVerses(surahId: number): VerseRecord[] {
+  return ALL_VERSES.filter((v) => v.s === surahId);
+}
+
+/** ترجمة نوع السورة للعربية */
+export function getSurahTypeAr(type: string): string {
+  return type === 'meccan' ? 'مكية' : 'مدنية';
+}

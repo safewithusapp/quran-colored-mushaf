@@ -2,12 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import chapters from '@/data/chapters.json';
-import MushafPage from '@/components/MushafPage';
-import ColorPickerSheet from '@/components/ColorPickerSheet';
-import {
-  getAllHighlightsForSurahAsMap,
-  setVerseHighlight,
-} from '@/utils/storage';
+import MushafPage from '@/components/mushaf/MushafPage';
+import ColorPickerSheet from '@/components/common/ColorPickerSheet';
+import { loadSurahHighlights, saveHighlight, clearHighlight } from '@/services/highlightService';
 import { APP_COLORS } from '@/theme/colors';
 
 interface Chapter {
@@ -32,7 +29,7 @@ export default function SurahReaderScreen() {
   const [showingOnlyVerse, setShowingOnlyVerse] = useState<boolean>(!!scrollToVerse);
 
   useEffect(() => {
-    getAllHighlightsForSurahAsMap(surahId).then(setHighlights);
+    loadSurahHighlights(surahId).then(setHighlights);
   }, [surahId]);
 
   const handleRequestColor = useCallback((sura: number, aya: number) => {
@@ -42,11 +39,8 @@ export default function SurahReaderScreen() {
   const handlePick = useCallback(
     async (color: string) => {
       if (!selected) return;
-      await setVerseHighlight(selected.sura, selected.aya, color);
-      setHighlights((prev) => ({
-        ...prev,
-        [`${selected.sura}:${selected.aya}`]: color,
-      }));
+      const updated = await saveHighlight(selected.sura, selected.aya, color);
+      setHighlights(updated);
       setSelected(null);
     },
     [selected]
@@ -54,12 +48,8 @@ export default function SurahReaderScreen() {
 
   const handleClear = useCallback(async () => {
     if (!selected) return;
-    await setVerseHighlight(selected.sura, selected.aya, null);
-    setHighlights((prev) => {
-      const next = { ...prev };
-      delete next[`${selected.sura}:${selected.aya}`];
-      return next;
-    });
+    const updated = await clearHighlight(selected.sura, selected.aya);
+    setHighlights(updated);
     setSelected(null);
   }, [selected]);
 
