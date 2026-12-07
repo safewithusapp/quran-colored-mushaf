@@ -28,6 +28,15 @@
     },
     "experiments": {
       "baseUrl": "/quran-colored-mushaf"
-    }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#0F3D24"
+        }
+      ]
+    ]
   }
 }

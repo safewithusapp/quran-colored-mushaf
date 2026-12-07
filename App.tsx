@@ -1,12 +1,19 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  NavigationContainer,
+  createNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import HomeScreen from '@/screens/HomeScreen';
 import SurahListScreen from '@/screens/SurahListScreen';
 import SurahReaderScreen from '@/screens/SurahReaderScreen';
 import { APP_COLORS } from '@/theme/colors';
+import {
+  ensureDailyVerseNotificationScheduled,
+  addNotificationTapListener,
+} from '@/utils/notifications';
 
 export type RootStackParamList = {
   Home: undefined;
@@ -15,10 +22,28 @@ export type RootStackParamList = {
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 export default function App() {
+  useEffect(() => {
+    // 🔔 نحجز (أو نتأكد من حجز) إشعار «آية اليوم» القادم
+    ensureDailyVerseNotificationScheduled();
+
+    // 👆🏻 لو ضغط المستخدم على الإشعار، نفتح له نفس الآية بالمصحف
+    const subscription = addNotificationTapListener((surahId, verseNum) => {
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('SurahReader', {
+          surahId,
+          scrollToVerse: verseNum,
+        });
+      }
+    });
+
+    return () => subscription.remove();
+  }, []);
+
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <StatusBar style="light" />
       <Stack.Navigator
         screenOptions={{
