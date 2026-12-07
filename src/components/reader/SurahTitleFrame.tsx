@@ -76,23 +76,23 @@ function Medallion({ color }: { color: string }) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 4,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 6,
   },
   outerBorder: {
     borderWidth: 2,
-    borderRadius: 3,
-    padding: 3,
+    borderRadius: 4,
+    padding: 4,
   },
   innerBand: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 2,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+    borderRadius: 3,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   center: {
     flex: 1,
@@ -100,37 +100,38 @@ const styles = StyleSheet.create({
   },
   surahName: {
     fontFamily: QURAN_FONT,
-    fontSize: 24,
-    lineHeight: 46,
+    fontSize: 26,     // أكبر قليلاً لفخامة أكثر
+    lineHeight: 50,
     textAlign: 'center',
     writingDirection: 'rtl',
   },
   meta: {
-    fontSize: 11,
+    fontSize: 12,
     textAlign: 'center',
-    marginTop: 2,
+    marginTop: 3,
+    letterSpacing: 0.3,
   },
   // ━━ الميدالية الزخرفية ━━
   medallionOuter: {
-    width: 30,
-    height: 30,
-    borderWidth: 1,
-    borderRadius: 15,
+    width: 34,
+    height: 34,
+    borderWidth: 1.5,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ rotate: '45deg' }],
   },
   medallionInner: {
-    width: 18,
-    height: 18,
+    width: 20,
+    height: 20,
     borderWidth: 1,
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   medallionDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
 });

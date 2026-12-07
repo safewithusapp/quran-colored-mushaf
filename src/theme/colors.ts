@@ -41,7 +41,7 @@ export const BRAND_COLORS = {
 export const LIGHT_COLORS = {
   // خلفيات
   background:        '#0F3D24',  // الشاشة الرئيسية (أخضر غامق)
-  backgroundLight:   '#F7F5EE',  // خلفية صفحة المصحف (بيج دافئ)
+  backgroundLight:   '#FFF8F0',  // خلفية صفحة المصحف (كريمي دافئ — مثل ورق المصحف)
   backgroundCard:    '#FDFAF3',  // خلفية البطاقات
   backgroundModal:   '#FFFFFF',  // خلفية النوافذ المنبثقة
 

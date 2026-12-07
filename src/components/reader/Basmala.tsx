@@ -29,11 +29,12 @@ export default function Basmala({ surahId }: Props) {
 const styles = StyleSheet.create({
   basmala: {
     fontFamily: QURAN_FONT,
-    fontSize: 24,
-    lineHeight: 52,
+    fontSize: 28,       // أكبر وأكثر مهابة ✨
+    lineHeight: 62,
     textAlign: 'center',
     writingDirection: 'rtl',
-    marginTop: 4,
-    marginBottom: 6,
+    marginTop: 6,
+    marginBottom: 8,
+    paddingHorizontal: 20,
   },
 });

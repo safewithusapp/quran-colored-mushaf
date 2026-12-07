@@ -45,7 +45,7 @@ export function ayahMark(verseNumber: number): string {
 
 /** مقاسات مضبوطة لتشبه المصحف المطبوع */
 export const MUSHAF_TEXT = {
-  fontSize: 25,
-  lineHeight: 58,   // تباعد سطور واسع مثل المصحف
-  ayahMarkSize: 25,
+  fontSize: 22,
+  lineHeight: 68,   // تباعد سطور واسع مثل المصحف
+  ayahMarkSize: 22,
 } as const;
