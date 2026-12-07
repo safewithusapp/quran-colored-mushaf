@@ -1,112 +1,92 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Platform,
-} from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useRoute } from '@react-navigation/native';
-import quranData from '@/data/quran-uthmani.json';
+import chapters from '@/data/chapters.json';
+import MushafPage from '@/components/MushafPage';
 import ColorPickerSheet from '@/components/ColorPickerSheet';
 import {
-  getAllHighlightsForSurah,
+  getAllHighlightsForSurahAsMap,
   setVerseHighlight,
 } from '@/utils/storage';
 import { APP_COLORS } from '@/theme/colors';
 
-interface Verse {
-  v: number;
-  text: string;
-}
-interface SurahData {
+interface Chapter {
   id: number;
   name: string;
   total_verses: number;
-  verses: Verse[];
 }
+const CHAPTERS = chapters as Chapter[];
 
-const QURAN = quranData as unknown as Record<string, SurahData>;
-
-// 📖 شاشة قراءة السورة — كل آية تقدر تضغط عليها وتلوّنها بأي لون
-// الحروف نفسها ما تتغير أبدًا، التلوين خلفية بس (مثل القلم الفسفوري)
+// 📖 شاشة قراءة السورة — نفس شكل وتخطيط مصحف المدينة المطبوع الحقيقي
+// (سطر بسطر، صفحة بصفحة، بالخط والزخرفة الأصلية) عبر مكتبة quran-madina-html
 export default function SurahReaderScreen() {
   const route = useRoute<any>();
   const { surahId, scrollToVerse } = route.params ?? {};
-  const surah = QURAN[String(surahId)];
+  const surah = CHAPTERS.find((c) => c.id === surahId)!;
 
-  const [highlights, setHighlights] = useState<Record<number, string>>({});
-  const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
-  const listRef = useRef<FlatList>(null);
+  const [highlights, setHighlights] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<{ sura: number; aya: number } | null>(
+    null
+  );
+  // لما تيجي من «آية اليوم» نعرض نفس الآية بسياقها الحقيقي من الصفحة، بدل السورة كاملة
+  const [showingOnlyVerse, setShowingOnlyVerse] = useState<boolean>(!!scrollToVerse);
 
   useEffect(() => {
-    getAllHighlightsForSurah(surahId, surah.total_verses).then(setHighlights);
+    getAllHighlightsForSurahAsMap(surahId).then(setHighlights);
   }, [surahId]);
 
-  useEffect(() => {
-    if (scrollToVerse) {
-      setTimeout(() => {
-        const index = surah.verses.findIndex((v) => v.v === scrollToVerse);
-        if (index >= 0) {
-          listRef.current?.scrollToIndex({ index, animated: true });
-        }
-      }, 300);
-    }
-  }, [scrollToVerse]);
+  const handleRequestColor = useCallback((sura: number, aya: number) => {
+    setSelected({ sura, aya });
+  }, []);
 
   const handlePick = useCallback(
     async (color: string) => {
-      if (selectedVerse === null) return;
-      await setVerseHighlight(surahId, selectedVerse, color);
-      setHighlights((prev) => ({ ...prev, [selectedVerse]: color }));
-      setSelectedVerse(null);
+      if (!selected) return;
+      await setVerseHighlight(selected.sura, selected.aya, color);
+      setHighlights((prev) => ({
+        ...prev,
+        [`${selected.sura}:${selected.aya}`]: color,
+      }));
+      setSelected(null);
     },
-    [selectedVerse, surahId]
+    [selected]
   );
 
   const handleClear = useCallback(async () => {
-    if (selectedVerse === null) return;
-    await setVerseHighlight(surahId, selectedVerse, null);
+    if (!selected) return;
+    await setVerseHighlight(selected.sura, selected.aya, null);
     setHighlights((prev) => {
       const next = { ...prev };
-      delete next[selectedVerse];
+      delete next[`${selected.sura}:${selected.aya}`];
       return next;
     });
-    setSelectedVerse(null);
-  }, [selectedVerse, surahId]);
+    setSelected(null);
+  }, [selected]);
 
   return (
     <View style={styles.container}>
       <Text style={styles.surahTitle}>سورة {surah.name}</Text>
 
-      <FlatList
-        ref={listRef}
-        data={surah.verses}
-        keyExtractor={(item) => String(item.v)}
-        getItemLayout={undefined}
-        onScrollToIndexFailed={() => {}}
-        contentContainerStyle={styles.pageContent}
-        renderItem={({ item }) => {
-          const color = highlights[item.v];
-          return (
-            <Pressable
-              onPress={() => setSelectedVerse(item.v)}
-              style={[
-                styles.verseWrap,
-                color ? { backgroundColor: color } : null,
-              ]}
-            >
-              <Text style={styles.verseText}>
-                {item.text}
-                <Text style={styles.verseNumber}> ﴿{item.v}﴾</Text>
-              </Text>
-            </Pressable>
-          );
-        }}
-      />
+      {showingOnlyVerse && (
+        <Text
+          style={styles.showAllLink}
+          onPress={() => setShowingOnlyVerse(false)}
+        >
+          📖 عرض السورة كاملة
+        </Text>
+      )}
 
-      {selectedVerse !== null && (
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <MushafPage
+          sura={surahId}
+          aya={showingOnlyVerse ? String(scrollToVerse) : undefined}
+          textColor={APP_COLORS.textDark}
+          highlightColors={highlights}
+          onRequestColor={handleRequestColor}
+        />
+      </ScrollView>
+
+      {selected !== null && (
         <ColorPickerSheet onPick={handlePick} onClear={handleClear} />
       )}
     </View>
@@ -127,24 +107,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: APP_COLORS.cardBorder,
   },
-  pageContent: {
-    padding: 16,
+  scrollContent: {
+    padding: 12,
   },
-  verseWrap: {
-    borderRadius: 6,
-    paddingVertical: 4,
-    paddingHorizontal: 2,
-  },
-  verseText: {
-    fontSize: 24,
-    lineHeight: 46,
-    textAlign: 'right',
-    writingDirection: 'rtl',
-    color: APP_COLORS.textDark,
-    fontFamily: Platform.OS === 'ios' ? 'Damascus' : undefined,
-  },
-  verseNumber: {
-    fontSize: 16,
+  showAllLink: {
+    textAlign: 'center',
     color: APP_COLORS.gold,
+    paddingVertical: 8,
+    fontSize: 14,
   },
 });

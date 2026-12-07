@@ -47,6 +47,29 @@ export async function getAllHighlightsForSurah(
   return result;
 }
 
+/**
+ * نفس بيانات التلوين، لكن بصيغة "سورة:آية" -> لون — المطلوبة لحقن CSS
+ * داخل صفحة المصحف الحقيقية (فئات quran-madina-html-SSS-VVV).
+ * تمسح كل مفاتيح AsyncStorage دفعة وحدة بدل الاعتماد على عدد آيات معروف مسبقًا.
+ */
+export async function getAllHighlightsForSurahAsMap(
+  surahId: number
+): Promise<Record<string, string>> {
+  const allKeys = await AsyncStorage.getAllKeys();
+  const prefix = `${HIGHLIGHT_PREFIX}${surahId}:`;
+  const matching = allKeys.filter((k) => k.startsWith(prefix));
+  if (matching.length === 0) return {};
+  const pairs = await AsyncStorage.multiGet(matching);
+  const result: Record<string, string> = {};
+  pairs.forEach(([key, value]) => {
+    if (value) {
+      const verseNum = key.slice(prefix.length);
+      result[`${surahId}:${verseNum}`] = value;
+    }
+  });
+  return result;
+}
+
 const SHOWN_KEY = 'dailyVerse:shownIndexes';
 
 export async function getShownVerseIndexes(): Promise<number[]> {
