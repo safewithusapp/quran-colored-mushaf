@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import DailyVerseModal from '@/components/modals/DailyVerseModal';
 import { APP_COLORS } from '@/theme/colors';
+import { TEXT_STYLE, FONT_SIZE, SPACING, RADIUS } from '@/theme';
 
 // 🏠 الشاشة الرئيسية — تفتح آية اليوم تلقائيًا، وفيها زر الدخول للمصحف
 export default function HomeScreen() {
@@ -47,37 +48,47 @@ const styles = StyleSheet.create({
     backgroundColor: APP_COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: SPACING.xl,
   },
   title: {
-    fontSize: 32,
-    fontWeight: '700',
+    ...TEXT_STYLE.displayTitle,
     color: APP_COLORS.textLight,
   },
   subtitle: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.lg,
+    lineHeight: 28,
     color: APP_COLORS.gold,
-    marginTop: 4,
-    marginBottom: 48,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.xxxl,
+    textAlign: 'center',
   },
   mainButton: {
     backgroundColor: APP_COLORS.gold,
-    paddingVertical: 16,
-    paddingHorizontal: 40,
-    borderRadius: 16,
-    marginBottom: 16,
+    paddingVertical: SPACING.lg,
+    paddingHorizontal: SPACING.xxxl,
+    borderRadius: RADIUS.lg,
+    marginBottom: SPACING.lg,
+    // ظل خفيف يضيف عمق للزر
+    shadowColor: APP_COLORS.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 6,
+    elevation: 4,
   },
   mainButtonText: {
-    fontSize: 18,
+    fontSize: FONT_SIZE.lg,
     fontWeight: '700',
     color: APP_COLORS.background,
+    textAlign: 'center',
   },
   secondaryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 32,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.xxl,
   },
   secondaryButtonText: {
-    fontSize: 16,
+    fontSize: FONT_SIZE.md,
     color: APP_COLORS.textLight,
+    textAlign: 'center',
+    opacity: 0.85,
   },
 });
