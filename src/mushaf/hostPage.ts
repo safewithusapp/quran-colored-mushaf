@@ -89,7 +89,16 @@ export function hostPage(config: HostPageConfig): string {
 </head><body>
 <script>
   function qmhPost(kind, value) {
-    try { window.ReactNativeWebView.postMessage(JSON.stringify({ kind: kind, value: value })); } catch (e) {}
+    // 📡 جسر الرسائل: جوال حقيقي (WebView) يستخدم ReactNativeWebView،
+    // ومعاينة الويب (داخل iframe) تستخدم postMessage العادية لنفس الرسالة
+    var msg = JSON.stringify({ kind: kind, value: value });
+    try {
+      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
+        window.ReactNativeWebView.postMessage(msg);
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage(msg, '*');
+      }
+    } catch (e) {}
   }
   function qmhReport() {
     qmhPost('height', Math.ceil(document.body.getBoundingClientRect().height));
