@@ -22,9 +22,6 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0F3D24"
       }
-    },
-    "locales": {
-      "ar": "./assets/locales/ar.json"
     }
   }
 }
