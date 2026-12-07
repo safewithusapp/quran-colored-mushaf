@@ -1,4 +1,6 @@
-// 🎨 بوابة واحدة للثيم كله — import من هنا بدل ما تستورد من كل ملف
+// 🎨 نظام الثيم — كل شيء من مكان واحد
 export * from './colors';
 export * from './spacing';
 export * from './typography';
+export { useTheme } from './useTheme';
+export type { Theme } from './useTheme';

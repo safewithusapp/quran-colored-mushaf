@@ -3,6 +3,7 @@ import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import chapters from '@/data/chapters.json';
 import { APP_COLORS } from '@/theme/colors';
+import { TEXT_STYLE, FONT_SIZE, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
 
 interface Chapter {
   id: number;
@@ -23,7 +24,7 @@ export default function SurahListScreen() {
     <View style={styles.container}>
       <FlatList
         data={CHAPTERS}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item: Chapter) => String(item.id)}
         renderItem={({ item }: { item: Chapter }) => (
           <Pressable
             style={styles.row}
@@ -56,35 +57,36 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    padding: 16,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
     borderBottomWidth: 1,
     borderBottomColor: APP_COLORS.cardBorder,
   },
   numberBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: RADIUS.full,
     backgroundColor: APP_COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 12,
+    marginLeft: SPACING.md,
   },
   numberText: {
+    ...TEXT_STYLE.verseNumber,
     color: APP_COLORS.gold,
-    fontWeight: '700',
   },
   info: {
     flex: 1,
     alignItems: 'flex-end',
   },
   surahName: {
-    fontSize: 18,
-    fontWeight: '700',
+    ...TEXT_STYLE.surahName,
     color: APP_COLORS.textDark,
   },
   surahMeta: {
-    fontSize: 13,
-    color: '#7A7A7A',
-    marginTop: 2,
+    ...TEXT_STYLE.surahMeta,
+    color: APP_COLORS.textMedium,
+    marginTop: SPACING.xs,
+    lineHeight: LINE_HEIGHT.body,
   },
 });

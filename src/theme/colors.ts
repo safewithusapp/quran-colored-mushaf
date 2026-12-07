@@ -1,4 +1,9 @@
-// 🎨 ألوان التطبيق كلها هنا — غيّر من مكان واحد وتتغير في كل مكان
+// 🎨 ألوان التطبيق — نظام كامل للوضع الفاتح والداكن
+// غيّر من مكان واحد وتتغير في كل مكان
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🌈 لوحة ألوان التظليل (مشتركة بين الوضعين)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export const HIGHLIGHT_PALETTE = [
   '#FFF59D', // أصفر
   '#FFCC80', // برتقالي
@@ -18,13 +23,97 @@ export const HIGHLIGHT_PALETTE = [
   '#BCAAA4', // بني فاتح
 ] as const;
 
-export const APP_COLORS = {
-  background: '#0F3D24',
-  backgroundLight: '#F7F5EE',
-  gold: '#D6A54A',
-  textDark: '#1B1B1B',
-  textLight: '#FFFFFF',
-  cardBorder: '#E0D9C5',
-  separator: '#D0C9B0',
-  overlay: 'rgba(0,0,0,0.55)',
-};
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🏛️ الألوان الجوهرية (لا تتغير بين الوضعين)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+export const BRAND_COLORS = {
+  primaryGreen: '#0F3D24',  // الأخضر الإسلامي الغامق
+  gold:         '#D6A54A',  // الذهبي الكلاسيكي
+  goldLight:    '#E8C068',  // ذهبي أفتح للتفاعل
+  goldDark:     '#B8893A',  // ذهبي أغمق للضغط
+  white:        '#FFFFFF',
+  black:        '#000000',
+} as const;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ☀️ الوضع الفاتح (Light Mode)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+export const LIGHT_COLORS = {
+  // خلفيات
+  background:        '#0F3D24',  // الشاشة الرئيسية (أخضر غامق)
+  backgroundLight:   '#F7F5EE',  // خلفية صفحة المصحف (بيج دافئ)
+  backgroundCard:    '#FDFAF3',  // خلفية البطاقات
+  backgroundModal:   '#FFFFFF',  // خلفية النوافذ المنبثقة
+
+  // نصوص
+  textDark:          '#1A1208',  // نص داكن على خلفية فاتحة
+  textMedium:        '#5C4A2A',  // نص ثانوي (بني دافئ)
+  textLight:         '#FFFFFF',  // نص فاتح على خلفية داكنة
+  textMuted:         '#9C8A6A',  // نص خافت (تلميحات)
+  textVerse:         '#1A1208',  // نص الآيات القرآنية
+
+  // الذهبي
+  gold:              '#D6A54A',
+  goldLight:         '#E8C068',
+  goldDark:          '#B8893A',
+
+  // الحدود والفواصل
+  cardBorder:        '#E0D9C5',  // حدود البطاقات
+  separator:         '#D0C9B0',  // خطوط الفصل
+  inputBorder:       '#C8BFA8',  // حدود حقول الإدخال
+
+  // تأثيرات
+  overlay:           'rgba(0,0,0,0.55)',
+  overlayLight:      'rgba(0,0,0,0.25)',
+  shadow:            'rgba(26,18,8,0.12)',
+
+  // حالات تفاعل
+  pressed:           'rgba(214,165,74,0.15)',   // ضغط الزر
+  selected:          'rgba(214,165,74,0.20)',   // عنصر محدد
+} as const;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🌙 الوضع الداكن (Dark Mode) — جاهز للمستقبل
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+export const DARK_COLORS = {
+  // خلفيات
+  background:        '#0A1F12',  // أخضر أغمق
+  backgroundLight:   '#1A2E1F',  // خلفية الصفحات
+  backgroundCard:    '#1E3524',  // خلفية البطاقات
+  backgroundModal:   '#162B1A',  // خلفية النوافذ المنبثقة
+
+  // نصوص
+  textDark:          '#F0EAD6',  // نص فاتح على خلفية داكنة
+  textMedium:        '#C5B08A',  // نص ثانوي
+  textLight:         '#FFFFFF',
+  textMuted:         '#7A8C72',  // نص خافت
+  textVerse:         '#F0EAD6',  // نص الآيات في الوضع الداكن
+
+  // الذهبي (نفس القيم)
+  gold:              '#D6A54A',
+  goldLight:         '#E8C068',
+  goldDark:          '#B8893A',
+
+  // الحدود والفواصل
+  cardBorder:        '#2A4A30',
+  separator:         '#243D29',
+  inputBorder:       '#305038',
+
+  // تأثيرات
+  overlay:           'rgba(0,0,0,0.70)',
+  overlayLight:      'rgba(0,0,0,0.40)',
+  shadow:            'rgba(0,0,0,0.30)',
+
+  // حالات تفاعل
+  pressed:           'rgba(214,165,74,0.20)',
+  selected:          'rgba(214,165,74,0.25)',
+} as const;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🎯 الألوان الافتراضية (للاستخدام الحالي = فاتح)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// مستقبلاً: استبدل هذا بـ useTheme() hook
+export const APP_COLORS = LIGHT_COLORS;
+
+// نوع لأي مكوّن يريد قبول الألوان كـ prop
+export type AppColorsType = typeof LIGHT_COLORS;
