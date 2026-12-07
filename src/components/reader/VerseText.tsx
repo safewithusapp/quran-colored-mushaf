@@ -150,14 +150,14 @@ function renderVerse({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
+    paddingHorizontal: 24,  // هامش جانبي أوسع مثل المصحف
+    paddingVertical: 12,
   },
   page: {
     fontFamily: QURAN_FONT,
     fontSize: MUSHAF_TEXT.fontSize,
     lineHeight: MUSHAF_TEXT.lineHeight,
-    textAlign: 'center',
+    textAlign: 'justify',       // محاذاة كاملة مثل الصفحة المطبوعة ✨
     writingDirection: 'rtl',
   },
   verse: {

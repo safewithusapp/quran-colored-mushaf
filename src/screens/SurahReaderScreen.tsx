@@ -173,6 +173,9 @@ export default function SurahReaderScreen() {
             { width: SCREEN_WIDTH, backgroundColor: colors.backgroundLight },
           ]}
         >
+          {/* ✨ خط ذهبي علوي — مثل إطار المصحف */}
+          <View style={[styles.goldLine, { backgroundColor: colors.gold }]} />
+
           <ScrollView
             style={styles.pageScroll}
             contentContainerStyle={styles.pageScrollContent}
@@ -282,6 +285,12 @@ const styles = StyleSheet.create({
   },
   pageContainer: {
     flex: 1,
+  },
+  goldLine: {
+    height: 2,           // خط ذهبي رفيع مثل المصحف 📖
+    marginHorizontal: 20,
+    borderRadius: 1,
+    opacity: 0.6,
   },
   pageScroll: {
     flex: 1,
