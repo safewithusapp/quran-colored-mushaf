@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { getNextDailyVerse, VerseRecord } from '@/utils/dailyVerse';
 import { APP_COLORS } from '@/theme/colors';
+import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 
 interface Props {
   visible: boolean;
@@ -85,53 +86,65 @@ export default function DailyVerseModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: APP_COLORS.overlay,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: SPACING.xl,
   },
   card: {
-    backgroundColor: APP_COLORS.backgroundLight,
-    borderRadius: 20,
-    padding: 24,
+    backgroundColor: APP_COLORS.backgroundCard,
+    borderRadius: RADIUS.xl,
+    padding: SPACING.xl,
     width: '100%',
     borderWidth: 2,
     borderColor: APP_COLORS.gold,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 10,
   },
   verseText: {
-    fontSize: 22,
-    lineHeight: 38,
+    fontSize: FONT_SIZE.verse,
+    lineHeight: LINE_HEIGHT.verse,
     textAlign: 'center',
     color: APP_COLORS.textDark,
     writingDirection: 'rtl',
+    includeFontPadding: false,
   },
   reference: {
-    marginTop: 14,
+    marginTop: SPACING.lg,
     textAlign: 'center',
     color: APP_COLORS.gold,
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.medium,
+    lineHeight: LINE_HEIGHT.body,
   },
   actions: {
     flexDirection: 'row-reverse',
-    marginTop: 20,
-    justifyContent: 'space-between',
+    marginTop: SPACING.xl,
+    gap: SPACING.sm,
   },
   actionBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    flex: 1,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADIUS.md,
     backgroundColor: APP_COLORS.background,
+    alignItems: 'center',
   },
   actionText: {
     color: APP_COLORS.textLight,
-    fontSize: 14,
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
   },
   closeBtn: {
     backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: APP_COLORS.cardBorder,
   },
   closeText: {
-    color: APP_COLORS.textDark,
-    fontSize: 14,
+    color: APP_COLORS.textMedium,
+    fontSize: FONT_SIZE.sm,
   },
 });

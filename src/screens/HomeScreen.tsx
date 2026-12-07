@@ -1,11 +1,22 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  Platform,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import DailyVerseModal from '@/components/modals/DailyVerseModal';
 import { APP_COLORS } from '@/theme/colors';
-import { TEXT_STYLE, FONT_SIZE, SPACING, RADIUS } from '@/theme';
+import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
+import { QUICK_ACCESS_SURAHS, MOCK_STATS, QuickAccessSurah } from '@/data/mockData';
 
-// 🏠 الشاشة الرئيسية — تفتح آية اليوم تلقائيًا، وفيها زر الدخول للمصحف
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🏠 الشاشة الرئيسية
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export default function HomeScreen() {
   const [showDaily, setShowDaily] = useState(true);
   const navigation = useNavigation<any>();
@@ -14,25 +25,70 @@ export default function HomeScreen() {
     navigation.navigate('SurahReader', { surahId, scrollToVerse: verse });
   };
 
+  const goToSurah = (surahId: number) => {
+    navigation.navigate('SurahReader', { surahId });
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>القرآن الكريم</Text>
-      <Text style={styles.subtitle}>المصحف الملوّن</Text>
+    <View style={styles.root}>
+      <StatusBar barStyle="light-content" backgroundColor={APP_COLORS.background} />
 
-      <Pressable
-        style={styles.mainButton}
-        onPress={() => navigation.navigate('SurahList')}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.mainButtonText}>📖 فتح المصحف</Text>
-      </Pressable>
+        {/* ── رأس الصفحة ── */}
+        <View style={styles.header}>
+          <Text style={styles.bismillah}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
+          <Text style={styles.appTitle}>القرآن الكريم</Text>
+          <Text style={styles.appSubtitle}>المصحف الملوّن</Text>
+        </View>
 
-      <Pressable
-        style={styles.secondaryButton}
-        onPress={() => setShowDaily(true)}
-      >
-        <Text style={styles.secondaryButtonText}>🌙 آية اليوم</Text>
-      </Pressable>
+        {/* ── الأزرار الرئيسية ── */}
+        <View style={styles.mainActions}>
+          <Pressable
+            style={({ pressed }: { pressed: boolean }) => [styles.primaryBtn, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('SurahList')}
+          >
+            <Text style={styles.primaryBtnIcon}>📖</Text>
+            <Text style={styles.primaryBtnText}>فتح المصحف</Text>
+            <Text style={styles.primaryBtnSub}>١١٤ سورة · ٦٢٣٦ آية</Text>
+          </Pressable>
 
+          <Pressable
+            style={({ pressed }: { pressed: boolean }) => [styles.secondaryBtn, pressed && styles.pressed]}
+            onPress={() => setShowDaily(true)}
+          >
+            <Text style={styles.secondaryBtnIcon}>🌙</Text>
+            <Text style={styles.secondaryBtnText}>آية اليوم</Text>
+          </Pressable>
+        </View>
+
+        {/* ── إحصائيات سريعة ── */}
+        <View style={styles.statsRow}>
+          <StatBadge label="سورة"  value={String(MOCK_STATS.totalSurahs)} />
+          <StatBadge label="آية"   value="٦٢٣٦" />
+          <StatBadge label="جزء"   value={String(MOCK_STATS.totalJuz)} />
+          <StatBadge label="صفحة"  value={String(MOCK_STATS.totalPages)} />
+        </View>
+
+        {/* ── الوصول السريع ── */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>⚡ وصول سريع</Text>
+          <View style={styles.quickGrid}>
+            {QUICK_ACCESS_SURAHS.map((s) => {
+              const id = s.id;
+              return <QuickCard key={id} surah={s} onPress={() => goToSurah(id)} />;
+            })}
+          </View>
+        </View>
+
+        {/* ── مساحة أسفل الصفحة ── */}
+        <View style={{ height: SPACING.xxxl }} />
+      </ScrollView>
+
+      {/* ── موديل آية اليوم ── */}
       <DailyVerseModal
         visible={showDaily}
         onClose={() => setShowDaily(false)}
@@ -42,53 +98,216 @@ export default function HomeScreen() {
   );
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🔢 مكوّن: إحصائية صغيرة
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function StatBadge({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.statBadge}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🃏 مكوّن: بطاقة وصول سريع للسورة
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function QuickCard({
+  surah,
+  onPress,
+}: {
+  key?: number;
+  surah: QuickAccessSurah;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={({ pressed }: { pressed: boolean }) => [styles.quickCard, pressed && styles.quickCardPressed]}
+      onPress={onPress}
+    >
+      <Text style={styles.quickEmoji}>{surah.emoji}</Text>
+      <Text style={styles.quickName}>{surah.name}</Text>
+      <Text style={styles.quickVerses}>{surah.totalVerses} آية</Text>
+    </Pressable>
+  );
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🎨 الأنماط
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const styles = StyleSheet.create({
-  container: {
+  root: {
     flex: 1,
     backgroundColor: APP_COLORS.background,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: SPACING.xxxl,
+  },
+
+  // ── رأس الصفحة ──
+  header: {
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: SPACING.xl,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+    paddingBottom: SPACING.xl,
+    paddingHorizontal: SPACING.xl,
   },
-  title: {
-    ...TEXT_STYLE.displayTitle,
+  bismillah: {
+    fontSize: FONT_SIZE.md,
+    color: APP_COLORS.gold,
+    opacity: 0.8,
+    marginBottom: SPACING.sm,
+    textAlign: 'center',
+    lineHeight: LINE_HEIGHT.body,
+  },
+  appTitle: {
+    fontSize: FONT_SIZE.display,
+    fontWeight: FONT_WEIGHT.bold,
     color: APP_COLORS.textLight,
+    textAlign: 'center',
+    lineHeight: 42,
   },
-  subtitle: {
+  appSubtitle: {
     fontSize: FONT_SIZE.lg,
-    lineHeight: 28,
     color: APP_COLORS.gold,
     marginTop: SPACING.xs,
-    marginBottom: SPACING.xxxl,
     textAlign: 'center',
+    opacity: 0.9,
   },
-  mainButton: {
-    backgroundColor: APP_COLORS.gold,
-    paddingVertical: SPACING.lg,
-    paddingHorizontal: SPACING.xxxl,
-    borderRadius: RADIUS.lg,
+
+  // ── الأزرار الرئيسية ──
+  mainActions: {
+    flexDirection: 'row-reverse',
+    paddingHorizontal: SPACING.lg,
+    gap: SPACING.sm,
     marginBottom: SPACING.lg,
-    // ظل خفيف يضيف عمق للزر
-    shadowColor: APP_COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 1,
+  },
+  primaryBtn: {
+    flex: 2,
+    backgroundColor: APP_COLORS.gold,
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.lg,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
     shadowRadius: 6,
-    elevation: 4,
+    elevation: 5,
   },
-  mainButtonText: {
+  primaryBtnIcon: {
+    fontSize: 28,
+    marginBottom: SPACING.xs,
+  },
+  primaryBtnText: {
     fontSize: FONT_SIZE.lg,
-    fontWeight: '700',
+    fontWeight: FONT_WEIGHT.bold,
     color: APP_COLORS.background,
-    textAlign: 'center',
   },
-  secondaryButton: {
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.xxl,
+  primaryBtnSub: {
+    fontSize: FONT_SIZE.xs,
+    color: APP_COLORS.background,
+    opacity: 0.7,
+    marginTop: 2,
   },
-  secondaryButtonText: {
+  secondaryBtn: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.lg,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(214,165,74,0.3)',
+  },
+  secondaryBtnIcon: {
+    fontSize: 24,
+    marginBottom: SPACING.xs,
+  },
+  secondaryBtnText: {
+    fontSize: FONT_SIZE.sm,
+    color: APP_COLORS.textLight,
+    fontWeight: FONT_WEIGHT.medium,
+  },
+  pressed: {
+    opacity: 0.75,
+    transform: [{ scale: 0.97 }],
+  },
+
+  // ── إحصائيات ──
+  statsRow: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    marginHorizontal: SPACING.lg,
+    marginBottom: SPACING.xl,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: 'rgba(214,165,74,0.15)',
+  },
+  statBadge: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: FONT_SIZE.xl,
+    fontWeight: FONT_WEIGHT.bold,
+    color: APP_COLORS.gold,
+    lineHeight: 28,
+  },
+  statLabel: {
+    fontSize: FONT_SIZE.xs,
+    color: APP_COLORS.textLight,
+    opacity: 0.6,
+    marginTop: 2,
+  },
+
+  // ── قسم الوصول السريع ──
+  section: {
+    marginHorizontal: SPACING.lg,
+  },
+  sectionTitle: {
     fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: APP_COLORS.textLight,
+    textAlign: 'right',
+    marginBottom: SPACING.md,
+    opacity: 0.85,
+  },
+  quickGrid: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  quickCard: {
+    width: '48%',
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  quickCardPressed: {
+    backgroundColor: 'rgba(214,165,74,0.15)',
+    borderColor: APP_COLORS.gold,
+  },
+  quickEmoji: {
+    fontSize: 22,
+    marginBottom: SPACING.xs,
+  },
+  quickName: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
     color: APP_COLORS.textLight,
     textAlign: 'center',
-    opacity: 0.85,
+  },
+  quickVerses: {
+    fontSize: FONT_SIZE.xs,
+    color: APP_COLORS.gold,
+    marginTop: 2,
+    opacity: 0.8,
   },
 });

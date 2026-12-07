@@ -1,78 +1,284 @@
-import React from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import {
+  View,
+  Text,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  ListRenderItemInfo,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import chapters from '@/data/chapters.json';
 import { APP_COLORS } from '@/theme/colors';
-import { TEXT_STYLE, FONT_SIZE, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
+import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 📋 الأنواع
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 interface Chapter {
-  id: number;
-  name: string;
+  id:              number;
+  name:            string;
   transliteration: string;
-  translation: string;
-  type: string;
-  total_verses: number;
+  translation:     string;
+  type:            'meccan' | 'medinan';
+  total_verses:    number;
 }
 
-const CHAPTERS = chapters as Chapter[];
+type FilterTab = 'all' | 'meccan' | 'medinan';
 
-// 📜 فهرس السور — ١١٤ سورة، يضغط أي وحدة يفتح صفحاتها
+const ALL_CHAPTERS = chapters as Chapter[];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 📜 شاشة فهرس السور
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export default function SurahListScreen() {
-  const navigation = useNavigation<any>();
+  const navigation    = useNavigation<any>();
+  const [tab, setTab] = useState<FilterTab>('all');
+  const [query, setQuery] = useState('');
+
+  // تصفية السور حسب التبويب والبحث
+  const filtered = useMemo(() => {
+    let list = ALL_CHAPTERS;
+
+    // فلتر النوع
+    if (tab === 'meccan')  list = list.filter((c) => c.type === 'meccan');
+    if (tab === 'medinan') list = list.filter((c) => c.type === 'medinan');
+
+    // فلتر البحث (اسم السورة أو رقمها)
+    const q = query.trim();
+    if (q) {
+      list = list.filter(
+        (c) =>
+          c.name.includes(q) ||
+          c.transliteration.toLowerCase().includes(q.toLowerCase()) ||
+          String(c.id) === q,
+      );
+    }
+
+    return list;
+  }, [tab, query]);
+
+  const renderItem = ({ item }: ListRenderItemInfo<Chapter>) => (
+    <Pressable
+      style={({ pressed }: { pressed: boolean }) => [styles.row, pressed && styles.rowPressed]}
+      onPress={() => navigation.navigate('SurahReader', { surahId: item.id })}
+    >
+      {/* رقم السورة */}
+      <View style={styles.badge}>
+        <Text style={styles.badgeText}>{item.id}</Text>
+      </View>
+
+      {/* معلومات السورة */}
+      <View style={styles.info}>
+        <Text style={styles.surahName}>{item.name}</Text>
+        <Text style={styles.surahMeta}>
+          <Text style={[
+            styles.typeTag,
+            item.type === 'meccan' ? styles.meccanTag : styles.medinanTag,
+          ]}>
+            {item.type === 'meccan' ? ' مكية ' : ' مدنية '}
+          </Text>
+          {'  '}
+          {item.total_verses} آية
+        </Text>
+      </View>
+
+      {/* سهم للدلالة على التنقل */}
+      <Text style={styles.arrow}>‹</Text>
+    </Pressable>
+  );
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={CHAPTERS}
-        keyExtractor={(item: Chapter) => String(item.id)}
-        renderItem={({ item }: { item: Chapter }) => (
-          <Pressable
-            style={styles.row}
-            onPress={() =>
-              navigation.navigate('SurahReader', { surahId: item.id })
-            }
-          >
-            <View style={styles.numberBadge}>
-              <Text style={styles.numberText}>{item.id}</Text>
-            </View>
-            <View style={styles.info}>
-              <Text style={styles.surahName}>{item.name}</Text>
-              <Text style={styles.surahMeta}>
-                {item.type === 'meccan' ? 'مكية' : 'مدنية'} ·{' '}
-                {item.total_verses} آية
-              </Text>
-            </View>
+
+      {/* ── شريط البحث ── */}
+      <View style={styles.searchBar}>
+        <TextInput
+          style={styles.searchInput}
+          placeholder="ابحث عن سورة..."
+          placeholderTextColor={APP_COLORS.textMuted}
+          value={query}
+          onChangeText={setQuery}
+          textAlign="right"
+          returnKeyType="search"
+        />
+        {query.length > 0 && (
+          <Pressable onPress={() => setQuery('')} style={styles.clearBtn}>
+            <Text style={styles.clearText}>✕</Text>
           </Pressable>
         )}
+      </View>
+
+      {/* ── تبويبات التصفية ── */}
+      <View style={styles.tabs}>
+        <TabBtn label="الكل"   active={tab === 'all'}     onPress={() => setTab('all')} />
+        <TabBtn label="مكية"   active={tab === 'meccan'}  onPress={() => setTab('meccan')} />
+        <TabBtn label="مدنية"  active={tab === 'medinan'} onPress={() => setTab('medinan')} />
+      </View>
+
+      {/* ── عداد النتائج ── */}
+      {query.length > 0 && (
+        <Text style={styles.resultCount}>
+          {filtered.length} نتيجة
+        </Text>
+      )}
+
+      {/* ── القائمة ── */}
+      <FlatList
+        data={filtered}
+        keyExtractor={(item: Chapter) => String(item.id)}
+        renderItem={renderItem}
+        ListEmptyComponent={<EmptyState query={query} />}
+        initialNumToRender={20}
+        maxToRenderPerBatch={20}
+        windowSize={5}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={filtered.length === 0 ? styles.emptyContainer : undefined}
       />
     </View>
   );
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🗂️ مكوّن: زر التبويب
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function TabBtn({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={[styles.tab, active && styles.tabActive]}
+      onPress={onPress}
+    >
+      <Text style={[styles.tabText, active && styles.tabTextActive]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 📭 مكوّن: لا نتائج
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function EmptyState({ query }: { query: string }) {
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyIcon}>🔍</Text>
+      <Text style={styles.emptyText}>
+        {query ? `لا توجد سورة باسم "${query}"` : 'لا توجد سور'}
+      </Text>
+    </View>
+  );
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 🎨 الأنماط
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: APP_COLORS.backgroundLight,
   },
+
+  // ── البحث ──
+  searchBar: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+    backgroundColor: APP_COLORS.backgroundCard,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: APP_COLORS.inputBorder,
+    paddingHorizontal: SPACING.md,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: SPACING.md,
+    fontSize: FONT_SIZE.md,
+    color: APP_COLORS.textDark,
+    lineHeight: LINE_HEIGHT.body,
+  },
+  clearBtn: {
+    padding: SPACING.xs,
+  },
+  clearText: {
+    fontSize: FONT_SIZE.sm,
+    color: APP_COLORS.textMuted,
+  },
+
+  // ── التبويبات ──
+  tabs: {
+    flexDirection: 'row-reverse',
+    marginHorizontal: SPACING.lg,
+    marginBottom: SPACING.sm,
+    backgroundColor: APP_COLORS.backgroundCard,
+    borderRadius: RADIUS.md,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: APP_COLORS.cardBorder,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+    borderRadius: RADIUS.sm,
+  },
+  tabActive: {
+    backgroundColor: APP_COLORS.background,
+  },
+  tabText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.medium,
+    color: APP_COLORS.textMedium,
+  },
+  tabTextActive: {
+    color: APP_COLORS.gold,
+    fontWeight: FONT_WEIGHT.bold,
+  },
+
+  // ── عداد النتائج ──
+  resultCount: {
+    textAlign: 'right',
+    marginHorizontal: SPACING.lg,
+    marginBottom: SPACING.xs,
+    fontSize: FONT_SIZE.xs,
+    color: APP_COLORS.textMuted,
+  },
+
+  // ── صف السورة ──
   row: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: APP_COLORS.cardBorder,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: APP_COLORS.separator,
+    backgroundColor: APP_COLORS.backgroundCard,
   },
-  numberBadge: {
-    width: 38,
-    height: 38,
+  rowPressed: {
+    backgroundColor: APP_COLORS.pressed,
+  },
+  badge: {
+    width: 40,
+    height: 40,
     borderRadius: RADIUS.full,
     backgroundColor: APP_COLORS.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: SPACING.md,
   },
-  numberText: {
-    ...TEXT_STYLE.verseNumber,
+  badgeText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: FONT_WEIGHT.bold,
     color: APP_COLORS.gold,
   },
   info: {
@@ -80,13 +286,57 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   surahName: {
-    ...TEXT_STYLE.surahName,
+    fontSize: FONT_SIZE.lg,
+    fontWeight: FONT_WEIGHT.bold,
     color: APP_COLORS.textDark,
+    lineHeight: LINE_HEIGHT.heading,
+    textAlign: 'right',
   },
   surahMeta: {
-    ...TEXT_STYLE.surahMeta,
+    fontSize: FONT_SIZE.xs,
     color: APP_COLORS.textMedium,
-    marginTop: SPACING.xs,
-    lineHeight: LINE_HEIGHT.body,
+    marginTop: 3,
+    textAlign: 'right',
+    lineHeight: LINE_HEIGHT.tight,
+  },
+  typeTag: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: FONT_WEIGHT.medium,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  meccanTag: {
+    color: '#7B5E2A',
+    backgroundColor: '#FFF3DC',
+  },
+  medinanTag: {
+    color: '#1A4731',
+    backgroundColor: '#DCF0E3',
+  },
+  arrow: {
+    fontSize: 20,
+    color: APP_COLORS.textMuted,
+    marginRight: SPACING.xs,
+    transform: [{ scaleX: -1 }],
+  },
+
+  // ── لا نتائج ──
+  emptyContainer: {
+    flexGrow: 1,
+  },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: SPACING.xxxl,
+  },
+  emptyIcon: {
+    fontSize: 40,
+    marginBottom: SPACING.md,
+  },
+  emptyText: {
+    fontSize: FONT_SIZE.md,
+    color: APP_COLORS.textMedium,
+    textAlign: 'center',
   },
 });
