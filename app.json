@@ -24,7 +24,7 @@
       }
     },
     "web": {
-      "output": "static"
+      "output": "single"
     },
     "experiments": {
       "baseUrl": "/quran-colored-mushaf"
