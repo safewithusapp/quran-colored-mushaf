@@ -27,3 +27,5 @@ jobs:
           "
       - name: TypeScript check
         run: npx tsc --noEmit
+      - name: Web export (proves the app actually builds for a browser preview)
+        run: npx expo export --platform web --output-dir /tmp/web-build
