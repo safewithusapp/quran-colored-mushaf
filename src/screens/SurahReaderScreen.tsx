@@ -1,84 +1,70 @@
 /**
  * 📖 SurahReaderScreen — شاشة قراءة المصحف الملوّن
  *
- * الشكل البصري: مثل مصحف المدينة المطبوع
- * ═══════════════════════════════════════
+ * الشكل البصري:
+ * ═══════════════════════════════════════════════
  *  [← رجوع]  آل عمران  │  الجزء الثالث
- * ───────────────────────────────────────
- * ┌─────────────────────────────────────┐
- * │         سُورَةُ آلِ عِمْرَان          │
- * │       مدنية • 200 آية • رقم 3       │
- * └─────────────────────────────────────┘
+ * ───────────────────────────────────────────────
+ * ┌───────────────────────────────────────────┐
+ * │           سُورَةُ آلِ عِمْرَان              │
+ * │         مدنية • 200 آية • رقم 3           │
+ * └───────────────────────────────────────────┘
+ *   بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ﴿١﴾ الٓمٓ ﴿٢﴾ ...
+ * ───────────────────────────────────────────────
+ *        ﴾  ١  ﴿
+ * ───────────────────────────────────────────────
+ *  [› السابقة]   1/14   [التالية ‹]
  *
- *   بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
- *
- *  ﻧﺺ اﻵﻳﺎت ﺑﺸﻜﻞ ﻣﺘﻮاﺻﻞ ﻣﻊ ارقام ﻣﺰﺧﺮﻓﺔ...
- *
- * ───────────────────────────────────────
- *        ﴾  ٥٠  ﴿
- * ───────────────────────────────────────
- *  [› السابقة]   3/7   [التالية ‹]
- *
- * المميزات:
- * - WebView حقيقي (مكتبة quran-madina-html) لعرض النص بخط المدينة الأصيل
- * - تظليل الآيات بألوان (AsyncStorage)
- * - حساب الجزء تلقائياً
- * - تنقل بين الصفحات بأزرار (أو سحب Swipe)
- * - 🚫 بدون مشغّل صوت أو بحث متقدم أو قاعدة بيانات (في هذه المرحلة)
+ * المصدر:  src/data/all-verses.json (6236 آية حقيقية)
+ * التنقل:  FlatList أفقي، 15 آية / صفحة
+ * التظليل: Pressable على كل آية → ColorPickerSheet
+ * 🚫      بدون WebView أو مشغّل صوت في هذه المرحلة
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
-  ScrollView,
   FlatList,
+  ScrollView,
   StyleSheet,
   Dimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
-  Platform,
   StatusBar,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import chapters from '@/data/chapters.json';
-import MushafPage from '@/components/mushaf/MushafPage';
+import { getChapter, getChapterVerses } from '@/services/verseService';
+import type { VerseRecord } from '@/services/verseService';
 import ColorPickerSheet from '@/components/common/ColorPickerSheet';
-import { ReaderHeader, PageFooter, SurahTitleFrame, PageNavigator } from '@/components/reader';
+import {
+  ReaderHeader,
+  PageFooter,
+  SurahTitleFrame,
+  PageNavigator,
+  VerseText,
+} from '@/components/reader';
+import type { HighlightColors } from '@/components/reader';
 import { loadSurahHighlights, saveHighlight, clearHighlight } from '@/services/highlightService';
 import { getPrimaryJuzForSurah } from '@/services/juzService';
 import { useTheme } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
 // ═══════════════════════════════
-// أنواع البيانات
+// الثوابت
 // ═══════════════════════════════
 
-interface Chapter {
-  id: number;
-  name: string;
-  transliteration: string;
-  type: string;         // 'meccan' | 'medinan'
-  total_verses: number;
-}
-
-const CHAPTERS = chapters as Chapter[];
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const VERSES_PER_PAGE = 15; // عدد الآيات في كل صفحة
 
 // ═══════════════════════════════
-// حساب الصفحات — كل سورة تتوزع على أكثر من صفحة حسب طولها
-// quran-madina-html تقبل page (رقم الصفحة ١-٦٠٤) أو sura (رقم السورة)
-// نستخدم sura مباشرة ونترك المكتبة تقرر الصفحات
-// لكننا نوفر تنقلاً بالأزرار بين صفحات الجزء — هنا نعرف عدد صفحات كل سورة
+// هيكل صفحة واحدة
 // ═══════════════════════════════
 
-/**
- * يحسب عدد الصفحات التقريبي لسورة معينة بناءً على عدد الآيات
- * هذا تقدير مبسّط — المصحف الحقيقي يحسبها بالسطور
- * متوسط الآيات في الصفحة ≈ 15 آية
- */
-function estimatePagesForSurah(totalVerses: number): number {
-  return Math.max(1, Math.ceil(totalVerses / 15));
+interface PageItem {
+  key: string;
+  pageIndex: number;
+  verses: VerseRecord[];
 }
 
 // ═══════════════════════════════
@@ -90,30 +76,32 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 export default function SurahReaderScreen() {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<any>();
-  const theme = useTheme();
-  const { colors } = theme;
+  const { colors } = useTheme();
 
   // ───── بيانات السورة ─────
-  const { surahId = 1, scrollToVerse } = route.params ?? {};
-  const surah = CHAPTERS.find((c) => c.id === surahId)!;
+  const { surahId = 1 } = route.params ?? {};
+  const surah = getChapter(surahId);
+  const allVerses = getChapterVerses(surahId);
+
+  // في حال لم تُوجد السورة (خطأ في المعامل)
+  const surahName = surah?.name ?? '---';
+  const surahType = surah?.type ?? 'meccan';
+  const totalVerses = surah?.total_verses ?? allVerses.length;
+  const totalPages = Math.max(1, Math.ceil(totalVerses / VERSES_PER_PAGE));
   const juzNumber = getPrimaryJuzForSurah(surahId);
-  const totalPages = estimatePagesForSurah(surah.total_verses);
 
   // ───── الحالة ─────
-  const [highlights, setHighlights] = useState<Record<string, string>>({});
+  const [highlights, setHighlights] = useState<HighlightColors>({});
   const [selected, setSelected] = useState<{ sura: number; aya: number } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // للانتقال المباشر إلى آية معينة (من «آية اليوم»)
-  const [showingOnlyVerse, setShowingOnlyVerse] = useState<boolean>(!!scrollToVerse);
-
-  // ───── تحميل البيانات ─────
+  // ───── تحميل التظليلات المحفوظة ─────
   useEffect(() => {
     loadSurahHighlights(surahId).then(setHighlights);
   }, [surahId]);
 
   // ───── تنقل بين الصفحات ─────
-  const flatListRef = useRef<FlatList>(null);
+  const flatListRef = useRef<FlatList<PageItem>>(null);
 
   const goToPage = useCallback((pageIndex: number) => {
     setCurrentPage(pageIndex + 1);
@@ -133,13 +121,16 @@ export default function SurahReaderScreen() {
       const page = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
       setCurrentPage(page + 1);
     },
-    []
+    [],
   );
 
   // ───── التظليل ─────
-  const handleRequestColor = useCallback((sura: number, aya: number) => {
-    setSelected({ sura, aya });
-  }, []);
+  const handleVersePress = useCallback(
+    (verseNum: number) => {
+      setSelected({ sura: surahId, aya: verseNum });
+    },
+    [surahId],
+  );
 
   const handlePick = useCallback(
     async (color: string) => {
@@ -148,7 +139,7 @@ export default function SurahReaderScreen() {
       setHighlights(updated);
       setSelected(null);
     },
-    [selected]
+    [selected],
   );
 
   const handleClear = useCallback(async () => {
@@ -158,30 +149,29 @@ export default function SurahReaderScreen() {
     setSelected(null);
   }, [selected]);
 
-  // ───── بناء قائمة الصفحات للـ FlatList ─────
-  // كل «صفحة» في الـ FlatList هي نافذة من الآيات
-  const VERSES_PER_PAGE = 15;
-
-  interface PageItem {
-    key: string;
-    pageIndex: number;
-    startVerse: number;
-    endVerse: number;
-  }
-
+  // ───── بناء صفحات الـ FlatList ─────
+  // نقسّم الآيات إلى مجموعات 15 آية لكل صفحة
   const pageItems: PageItem[] = Array.from({ length: totalPages }, (_, i) => ({
     key: String(i),
     pageIndex: i,
-    startVerse: i * VERSES_PER_PAGE + 1,
-    endVerse: Math.min((i + 1) * VERSES_PER_PAGE, surah.total_verses),
+    verses: allVerses.slice(i * VERSES_PER_PAGE, (i + 1) * VERSES_PER_PAGE),
   }));
 
-  // ───── رندر الصفحة ─────
+  // ───── رندر صفحة واحدة ─────
   const renderPage = useCallback(
     ({ item }: { item: PageItem }) => {
       const isFirst = item.pageIndex === 0;
+      // الآية المختارة حالياً لهذه الصفحة
+      const selectedVerseNum =
+        selected?.sura === surahId ? selected.aya : null;
+
       return (
-        <View style={[styles.pageContainer, { width: SCREEN_WIDTH, backgroundColor: colors.backgroundLight }]}>
+        <View
+          style={[
+            styles.pageContainer,
+            { width: SCREEN_WIDTH, backgroundColor: colors.backgroundLight },
+          ]}
+        >
           <ScrollView
             style={styles.pageScroll}
             contentContainerStyle={styles.pageScrollContent}
@@ -190,25 +180,20 @@ export default function SurahReaderScreen() {
             {/* إطار عنوان السورة — يظهر فقط في الصفحة الأولى */}
             {isFirst && (
               <SurahTitleFrame
-                surahName={surah.name}
-                surahNumber={surah.id}
-                verseCount={surah.total_verses}
-                surahType={surah.type}
+                surahName={surahName}
+                surahNumber={surahId}
+                verseCount={totalVerses}
+                surahType={surahType}
               />
             )}
 
-            {/* صفحة المصحف الحقيقي عبر WebView */}
-            <MushafPage
-              sura={surahId}
-              aya={
-                showingOnlyVerse && scrollToVerse
-                  ? String(scrollToVerse)
-                  : undefined
-              }
-              textColor={colors.textDark}
-              backgroundColor={colors.backgroundLight}
+            {/* نص الآيات الحقيقي من all-verses.json */}
+            <VerseText
+              verses={item.verses}
+              surahId={surahId}
               highlightColors={highlights}
-              onRequestColor={handleRequestColor}
+              selectedVerseNum={selectedVerseNum}
+              onVersePress={handleVersePress}
             />
 
             {/* رقم الصفحة */}
@@ -217,7 +202,10 @@ export default function SurahReaderScreen() {
         </View>
       );
     },
-    [surah, surahId, colors, highlights, handleRequestColor, showingOnlyVerse, scrollToVerse]
+    [
+      surah, surahId, surahName, surahType, totalVerses,
+      colors, highlights, selected, handleVersePress,
+    ],
   );
 
   // ═══════════════════════════════════════
@@ -231,26 +219,15 @@ export default function SurahReaderScreen() {
         translucent={false}
       />
 
-      {/* الرأس */}
+      {/* الرأس — اسم السورة + الجزء + زر الرجوع */}
       <ReaderHeader
-        surahName={surah.name}
+        surahName={surahName}
         juzNumber={juzNumber}
         onBack={() => navigation.goBack()}
       />
 
-      {/* رابط «عرض السورة كاملة» لما يجي المستخدم من «آية اليوم» */}
-      {showingOnlyVerse && (
-        <View style={[styles.showAllBanner, { backgroundColor: colors.pressed, borderBottomColor: colors.cardBorder }]}>
-          <View />
-          <View
-            style={styles.showAllBtn}
-          >
-          </View>
-        </View>
-      )}
-
-      {/* صفحات المصحف — FlatList أفقية بالسحب Swipe */}
-      <FlatList
+      {/* صفحات المصحف — FlatList أفقية بالسحب */}
+      <FlatList<PageItem>
         ref={flatListRef}
         data={pageItems}
         renderItem={renderPage}
@@ -280,7 +257,7 @@ export default function SurahReaderScreen() {
         totalPages={totalPages}
       />
 
-      {/* لوحة اختيار الألوان */}
+      {/* لوحة اختيار الألوان — تظهر عند الضغط على آية */}
       {selected !== null && (
         <ColorPickerSheet onPick={handlePick} onClear={handleClear} />
       )}
@@ -295,19 +272,6 @@ export default function SurahReaderScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  showAllBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  showAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
   },
   flatList: {
     flex: 1,
