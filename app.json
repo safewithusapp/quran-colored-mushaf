@@ -22,6 +22,12 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0F3D24"
       }
+    },
+    "web": {
+      "output": "static"
+    },
+    "experiments": {
+      "baseUrl": "/quran-colored-mushaf"
     }
   }
 }
