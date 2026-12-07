@@ -1,27 +1,20 @@
 /**
- * 📖 VerseText — عرض الآيات بشكل متواصل مع أرقام دائرية زخرفية
+ * 📖 VerseText — نص المصحف بالخط العثماني الرسمي
  *
- * الشكل المطلوب:
- * ════════════════════════════════════════════
- *  بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ﴿١﴾ ٱلۡحَمۡدُ لِلَّهِ
- *  رَبِّ ٱلۡعَٰلَمِينَ ﴿٢﴾ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ﴿٣﴾
- * ════════════════════════════════════════════
+ * الشكل المطلوب (مثل المصحف المطبوع بالضبط):
+ * ═══════════════════════════════════════════════════
+ *   الٓمٓ ۝١ ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدٗى لِّلۡمُتَّقِينَ ۝٢
+ *   ٱلَّذِينَ يُؤۡمِنُونَ بِٱلۡغَيۡبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ ۝٣
+ * ═══════════════════════════════════════════════════
  *
- * الآليّة:
- * - النص يسري من اليمين لليسار (RTL) متواصلاً
- * - رقم كل آية يظهر داخل شكل دائري (﴿رقم﴾) مع إطار ذهبي
- * - الضغط على أي آية يفتح لوحة اختيار اللون (ColorPickerSheet)
- * - التظليل: كل آية تحمل لونها من highlightColors المُمرَّرة
+ * 🖌️ الخط: KFGQPC Uthmanic Script HAFS (مجمّع الملك فهد)
+ * 🔮 رقم الآية: رمز ۝ + الرقم → الخط يرسمه داخل دائرة مزخرفة
+ * 🎨 التظليل: الضغط على أي آية يفتح لوحة الألوان
  */
 import React, { useCallback } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  Platform,
-} from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
+import { QURAN_FONT, MUSHAF_TEXT, ayahMark } from '@/theme/fonts';
 import type { VerseRecord } from '@/services/verseService';
 
 // ═══════════════════════════════
@@ -29,7 +22,7 @@ import type { VerseRecord } from '@/services/verseService';
 // ═══════════════════════════════
 
 export interface HighlightColors {
-  [verseKey: string]: string | undefined; // 'surahId:verseNum' → لون HEX
+  [verseKey: string]: string | undefined; // 'سورة:آية' → لون HEX
 }
 
 interface Props {
@@ -40,18 +33,29 @@ interface Props {
   onVersePress: (verseNum: number) => void;
 }
 
-// ═══════════════════════════════
-// الدوال المساعدة
-// ═══════════════════════════════
-
-/** 1 → ١، 15 → ١٥ */
-function toArabicNumerals(n: number): string {
-  return String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[parseInt(d, 10)]);
-}
-
-/** مفتاح التخزين لآية معينة */
+/** مفتاح التظليل لآية معينة */
 function verseKey(surahId: number, verseNum: number): string {
   return `${surahId}:${verseNum}`;
+}
+
+/**
+ * 🧹 ينظّف نص الآية
+ * بعض الآيات في البيانات تبدأ بالبسملة مدموجة — نحذفها
+ * لأن البسملة تُعرض منفصلة فوق السورة
+ */
+const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+const BASMALA_ALT = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+
+function cleanVerseText(text: string, surahId: number, verseNum: number): string {
+  // الفاتحة: البسملة آية كاملة — نتركها
+  if (surahId === 1) return text;
+  // باقي السور: نحذف البسملة من أول آية
+  if (verseNum === 1) {
+    for (const b of [BASMALA, BASMALA_ALT]) {
+      if (text.startsWith(b)) return text.slice(b.length).trim();
+    }
+  }
+  return text;
 }
 
 // ═══════════════════════════════
@@ -67,68 +71,42 @@ export default function VerseText({
 }: Props) {
   const { colors } = useTheme();
 
-  const arabicFont: string = Platform.select({
-    ios: 'GeezaPro',
-    android: 'NotoNaskhArabic',
-    default: 'System',
-  }) ?? 'System';
-
   const handlePress = useCallback(
-    (verseNum: number) => {
-      onVersePress(verseNum);
-    },
+    (verseNum: number) => onVersePress(verseNum),
     [onVersePress],
   );
 
   return (
     <View style={styles.container}>
-      {/*
-       * النص الكامل للصفحة — نجمعه في فقرة واحدة متواصلة
-       * كل آية = Pressable مضمّن يحتوي على:
-       *   • نص الآية
-       *   • رقم الآية داخل دائرة ذهبية
-       * استخدمنا flexDirection: 'row-reverse' + flexWrap لدعم RTL
-       */}
-      <Text
-        style={[
-          styles.paragraphContainer,
-          {
-            fontFamily: arabicFont,
-            color: colors.textDark,
-          },
-        ]}
-      >
-        {verses.map((verse) => {
-          const vKey = verseKey(surahId, verse.v);
-          const bgColor: string | undefined = highlightColors[vKey];
-          const isSelected = selectedVerseNum === verse.v;
-
-          return renderVerse({
-            key: vKey,
+      {/* فقرة واحدة متواصلة — النص يسري من اليمين لليسار بلا انقطاع */}
+      <Text style={[styles.page, { color: colors.textDark }]}>
+        {verses.map((verse) =>
+          renderVerse({
+            key: verseKey(surahId, verse.v),
             verse,
-            bgColor,
-            isSelected,
-            arabicFont,
+            text: cleanVerseText(verse.t, surahId, verse.v),
+            bgColor: highlightColors[verseKey(surahId, verse.v)],
+            isSelected: selectedVerseNum === verse.v,
             colors,
             onPress: handlePress,
-          });
-        })}
+          }),
+        )}
       </Text>
     </View>
   );
 }
 
 // ═══════════════════════════════
-// دالة رندر آية واحدة (مضمّنة inline)
-// نستخدم دالة عادية بدلاً من React component لتجنب مشكلة 'key' prop في TypeScript
+// رسم آية واحدة داخل النص المتواصل
+// (دالة عادية — لتجنّب مشكلة key prop في TypeScript)
 // ═══════════════════════════════
 
 interface RenderVerseOptions {
   key: string;
   verse: VerseRecord;
+  text: string;
   bgColor: string | undefined;
   isSelected: boolean;
-  arabicFont: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   colors: any;
   onPress: (verseNum: number) => void;
@@ -137,47 +115,31 @@ interface RenderVerseOptions {
 function renderVerse({
   key,
   verse,
+  text,
   bgColor,
   isSelected,
-  arabicFont,
   colors,
   onPress,
 }: RenderVerseOptions) {
+  // لون التظليل: المحفوظ أولاً، ثم لون الاختيار المؤقت
+  const background = bgColor
+    ? `${bgColor}44`
+    : isSelected
+      ? `${colors.gold}30`
+      : undefined;
+
   return (
     <Text
       key={key}
       onPress={() => onPress(verse.v)}
-      style={[
-        styles.verseInline,
-        bgColor ? { backgroundColor: bgColor + '55' } : undefined,
-        isSelected ? { backgroundColor: colors.gold + '33' } : undefined,
-      ]}
+      style={background ? { backgroundColor: background } : undefined}
     >
-      {/* نص الآية */}
-      <Text
-        style={[
-          styles.verseText,
-          { fontFamily: arabicFont, color: colors.textDark },
-        ]}
-      >
-        {verse.t}
+      {/* نص الآية بالخط العثماني */}
+      <Text style={styles.verse}>{text}</Text>
+      {/* 🔮 رقم الآية — الخط يرسمه داخل دائرة مزخرفة */}
+      <Text style={[styles.ayahMark, { color: colors.gold }]}>
+        {` ${ayahMark(verse.v)} `}
       </Text>
-      {/* مسافة + رقم الآية داخل ﴿﴾ */}
-      {'  '}
-      <Text
-        style={[
-          styles.verseNumberBadge,
-          {
-            fontFamily: arabicFont,
-            color: colors.gold,
-          },
-        ]}
-      >
-        {'﴿'}
-        {toArabicNumerals(verse.v)}
-        {'﴾'}
-      </Text>
-      {'  '}
     </Text>
   );
 }
@@ -188,27 +150,24 @@ function renderVerse({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
   },
-  paragraphContainer: {
-    fontSize: 20,
-    lineHeight: 44,
-    textAlign: 'justify',
+  page: {
+    fontFamily: QURAN_FONT,
+    fontSize: MUSHAF_TEXT.fontSize,
+    lineHeight: MUSHAF_TEXT.lineHeight,
+    textAlign: 'center',
     writingDirection: 'rtl',
-    textAlignVertical: 'top',
   },
-  verseInline: {
-    borderRadius: 4,
+  verse: {
+    fontFamily: QURAN_FONT,
+    fontSize: MUSHAF_TEXT.fontSize,
+    lineHeight: MUSHAF_TEXT.lineHeight,
   },
-  verseText: {
-    fontSize: 20,
-    lineHeight: 44,
-  },
-  verseNumberBadge: {
-    fontSize: 16,
-    lineHeight: 44,
-    fontWeight: '600',
-    // ﴿﴾ تشمل الرقم بشكل زخرفي من القرآن الكريم
+  ayahMark: {
+    fontFamily: QURAN_FONT,
+    fontSize: MUSHAF_TEXT.ayahMarkSize,
+    lineHeight: MUSHAF_TEXT.lineHeight,
   },
 });

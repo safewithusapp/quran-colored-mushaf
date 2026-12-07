@@ -43,6 +43,7 @@ import {
   SurahTitleFrame,
   PageNavigator,
   VerseText,
+  Basmala,
 } from '@/components/reader';
 import type { HighlightColors } from '@/components/reader';
 import { loadSurahHighlights, saveHighlight, clearHighlight } from '@/services/highlightService';
@@ -177,14 +178,17 @@ export default function SurahReaderScreen() {
             contentContainerStyle={styles.pageScrollContent}
             showsVerticalScrollIndicator={false}
           >
-            {/* إطار عنوان السورة — يظهر فقط في الصفحة الأولى */}
+            {/* إطار عنوان السورة + البسملة — في الصفحة الأولى فقط */}
             {isFirst && (
-              <SurahTitleFrame
-                surahName={surahName}
-                surahNumber={surahId}
-                verseCount={totalVerses}
-                surahType={surahType}
-              />
+              <>
+                <SurahTitleFrame
+                  surahName={surahName}
+                  surahNumber={surahId}
+                  verseCount={totalVerses}
+                  surahType={surahType}
+                />
+                <Basmala surahId={surahId} />
+              </>
             )}
 
             {/* نص الآيات الحقيقي من all-verses.json */}
