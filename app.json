@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "القرآن الكريم - المصحف الملوّن",
+    "slug": "quran-colored-mushaf",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F3D24"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "bundleIdentifier": "com.quran.color",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.quran.color",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#0F3D24"
+      }
+    },
+    "locales": {
+      "ar": "./assets/locales/ar.json"
+    }
+  }
+}
