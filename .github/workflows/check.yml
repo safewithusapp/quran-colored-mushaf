@@ -1,0 +1,30 @@
+name: Check project
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Verify Quran data integrity (6236 verses)
+        run: |
+          node -e "
+          const all = require('./src/data/all-verses.json');
+          const chapters = require('./src/data/chapters.json');
+          if (all.length !== 6236) { console.error('Verse count mismatch:', all.length); process.exit(1); }
+          if (chapters.length !== 114) { console.error('Surah count mismatch:', chapters.length); process.exit(1); }
+          console.log('Quran data OK:', all.length, 'verses,', chapters.length, 'surahs');
+          "
+      - name: TypeScript check
+        run: npx tsc --noEmit
