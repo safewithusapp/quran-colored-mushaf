@@ -1,4 +1,4 @@
-// 🎨 عجلة الألوان الكاملة لتظليل الآيات — المستخدم يقدر يختار أي لون يبيه
+// 🎨 ألوان التطبيق كلها هنا — غيّر من مكان واحد وتتغير في كل مكان
 export const HIGHLIGHT_PALETTE = [
   '#FFF59D', // أصفر
   '#FFCC80', // برتقالي
@@ -25,4 +25,6 @@ export const APP_COLORS = {
   textDark: '#1B1B1B',
   textLight: '#FFFFFF',
   cardBorder: '#E0D9C5',
+  separator: '#D0C9B0',
+  overlay: 'rgba(0,0,0,0.55)',
 };
