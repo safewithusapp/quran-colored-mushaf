@@ -39,7 +39,7 @@ export default function AppNavigator() {
       <Stack.Screen
         name="SurahReader"
         component={SurahReaderScreen}
-        options={{ title: '' }}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );
