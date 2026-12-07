@@ -1,6 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
+import { QURAN_FONT } from '@/theme/fonts';
 
 interface Props {
   pageNumber: number;
@@ -22,7 +23,7 @@ export default function PageFooter({ pageNumber }: Props) {
             styles.number,
             {
               color: colors.textMuted,
-              fontFamily: Platform.select({ ios: 'GeezaPro', android: 'NotoNaskhArabic', default: 'System' }),
+              fontFamily: QURAN_FONT,
             },
           ]}
         >

@@ -1,150 +1,136 @@
+/**
+ * 🖼️ SurahTitleFrame — إطار عنوان السورة المزخرف
+ *
+ * يحاكي الإطار الذهبي في المصحف المطبوع:
+ * ╔═══════════════════════════════════════╗
+ * ║ ❊  ▒▒▒  سُورَةُ آلِ عِمۡرَان  ▒▒▒  ❊ ║
+ * ╚═══════════════════════════════════════╝
+ *
+ * مبني بـ Views عادية فقط (بدون SVG) ليبقى المشروع خفيف
+ */
 import React from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
+import { QURAN_FONT } from '@/theme/fonts';
 
 interface Props {
   surahName: string;
   surahNumber: number;
   verseCount: number;
-  surahType: string; // 'Meccan' | 'Medinan'
+  surahType: string; // 'meccan' | 'medinan'
 }
 
-/**
- * 🖼️ SurahTitleFrame — إطار زخرفي لعنوان السورة
- * يحاكي الإطار الذهبي الزخرفي الموجود في مصحف المدينة المطبوع
- * يحتوي: "سُورَةُ آلِ عِمْرَان" + معلومات السورة
- * الإطار: خطوط ذهبية مع زوايا مزخرفة
- */
-export default function SurahTitleFrame({ surahName, surahNumber, verseCount, surahType }: Props) {
+export default function SurahTitleFrame({
+  surahName,
+  surahNumber,
+  verseCount,
+  surahType,
+}: Props) {
   const { colors } = useTheme();
 
-  const typeLabel = surahType === 'Medinan' ? 'مدنية' : 'مكية';
+  const typeLabel =
+    surahType === 'medinan' || surahType === 'Medinan' ? 'مدنية' : 'مكية';
 
   return (
-    <View style={[styles.outerContainer, { backgroundColor: colors.backgroundCard }]}>
-      {/* الإطار الخارجي */}
+    <View style={styles.wrapper}>
+      {/* الإطار الخارجي الذهبي */}
       <View style={[styles.outerBorder, { borderColor: colors.gold }]}>
-        {/* الإطار الداخلي */}
-        <View style={[styles.innerBorder, { borderColor: colors.goldLight }]}>
-          {/* زوايا زخرفية */}
-          <View style={[styles.cornerTL, { borderColor: colors.gold }]} />
-          <View style={[styles.cornerTR, { borderColor: colors.gold }]} />
-          <View style={[styles.cornerBL, { borderColor: colors.gold }]} />
-          <View style={[styles.cornerBR, { borderColor: colors.gold }]} />
+        {/* الشريط الداخلي بخلفية فاتحة */}
+        <View
+          style={[
+            styles.innerBand,
+            { borderColor: colors.goldLight, backgroundColor: colors.pressed },
+          ]}
+        >
+          {/* 🌸 ميدالية زخرفية يمين */}
+          <Medallion color={colors.gold} />
 
-          {/* المحتوى */}
-          <View style={styles.content}>
-            {/* اسم السورة */}
-            <Text
-              style={[
-                styles.surahName,
-                {
-                  color: colors.textDark,
-                  fontFamily: Platform.select({ ios: 'GeezaPro', android: 'NotoNaskhArabic', default: 'System' }),
-                },
-              ]}
-            >
+          {/* اسم السورة بالخط العثماني */}
+          <View style={styles.center}>
+            <Text style={[styles.surahName, { color: colors.textDark }]}>
               {`سُورَةُ ${surahName}`}
             </Text>
-
-            {/* خط فاصل ذهبي */}
-            <View style={[styles.separator, { backgroundColor: colors.gold }]} />
-
-            {/* معلومات السورة */}
-            <Text
-              style={[
-                styles.meta,
-                {
-                  color: colors.textMuted,
-                  fontFamily: Platform.select({ ios: 'GeezaPro', android: 'NotoNaskhArabic', default: 'System' }),
-                },
-              ]}
-            >
+            <Text style={[styles.meta, { color: colors.textMuted }]}>
               {`${typeLabel} • ${verseCount} آية • رقم ${surahNumber}`}
             </Text>
           </View>
+
+          {/* 🌸 ميدالية زخرفية يسار */}
+          <Medallion color={colors.gold} />
         </View>
       </View>
     </View>
   );
 }
 
-const CORNER_SIZE = 10;
+/** 🌸 ميدالية زخرفية على جانبي العنوان */
+function Medallion({ color }: { color: string }) {
+  return (
+    <View style={[styles.medallionOuter, { borderColor: color }]}>
+      <View style={[styles.medallionInner, { borderColor: color }]}>
+        <View style={[styles.medallionDot, { backgroundColor: color }]} />
+      </View>
+    </View>
+  );
+}
 
 const styles = StyleSheet.create({
-  outerContainer: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    alignItems: 'center',
+  wrapper: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 4,
   },
   outerBorder: {
-    width: '100%',
-    borderWidth: 1.5,
-    borderRadius: 4,
-    padding: 4,
+    borderWidth: 2,
+    borderRadius: 3,
+    padding: 3,
   },
-  innerBorder: {
-    borderWidth: 0.5,
+  innerBand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
     borderRadius: 2,
-    padding: 16,
-    position: 'relative',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
   },
-  content: {
+  center: {
+    flex: 1,
     alignItems: 'center',
   },
   surahName: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontFamily: QURAN_FONT,
+    fontSize: 24,
+    lineHeight: 46,
     textAlign: 'center',
-    lineHeight: 36,
     writingDirection: 'rtl',
   },
-  separator: {
-    width: 60,
-    height: 1,
-    marginVertical: 8,
-    opacity: 0.6,
-  },
   meta: {
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'center',
-    lineHeight: 20,
+    marginTop: 2,
   },
-  // زوايا زخرفية صغيرة في أركان الإطار الداخلي
-  cornerTL: {
-    position: 'absolute',
-    top: -1,
-    left: -1,
-    width: CORNER_SIZE,
-    height: CORNER_SIZE,
-    borderTopWidth: 2,
-    borderLeftWidth: 2,
+  // ━━ الميدالية الزخرفية ━━
+  medallionOuter: {
+    width: 30,
+    height: 30,
+    borderWidth: 1,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '45deg' }],
   },
-  cornerTR: {
-    position: 'absolute',
-    top: -1,
-    right: -1,
-    width: CORNER_SIZE,
-    height: CORNER_SIZE,
-    borderTopWidth: 2,
-    borderRightWidth: 2,
+  medallionInner: {
+    width: 18,
+    height: 18,
+    borderWidth: 1,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  cornerBL: {
-    position: 'absolute',
-    bottom: -1,
-    left: -1,
-    width: CORNER_SIZE,
-    height: CORNER_SIZE,
-    borderBottomWidth: 2,
-    borderLeftWidth: 2,
-  },
-  cornerBR: {
-    position: 'absolute',
-    bottom: -1,
-    right: -1,
-    width: CORNER_SIZE,
-    height: CORNER_SIZE,
-    borderBottomWidth: 2,
-    borderRightWidth: 2,
+  medallionDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 });
