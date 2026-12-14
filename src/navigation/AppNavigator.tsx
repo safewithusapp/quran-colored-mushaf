@@ -19,7 +19,7 @@ export type RootStackParamList = {
   Search: undefined;
   Settings: undefined;
   /** آياتي: تبويب الملوّنة أو الملاحظات */
-  Highlights: { tab?: 'colors' | 'notes' } | undefined;
+  Highlights: { tab?: 'colors' | 'notes' | 'bookmarks' } | undefined;
   KhatmahPlan: undefined;
   /** قارئ المصحف: يفتح على صفحة، أو على صفحة سورة/آية */
   SurahReader: { surahId?: number; scrollToVerse?: number; page?: number };

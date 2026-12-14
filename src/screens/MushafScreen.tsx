@@ -6,7 +6,7 @@
  *  │   صفحة المصحف كما هي في    │  ← سحب يمين/يسار بين الصفحات
  *  │   المطبوع، سطرًا بسطر       │  ← اضغط على آية: «لوّن الآية 🎨»
  *  └───────────────────────────┘
- *       اضغط على آية: لوّن، ملاحظة 📝، أو «شارك صورة 🖼️»
+ *       اضغط على آية: لوّن، ملاحظة 📝، علامة 📑، أو «شارك صورة 🖼️»
  *               ٢
  *
  * النص والخط وتقسيم الصفحات كلها مضمّنة في التطبيق (بدون إنترنت)، من مصدر واحد مفحوص.
@@ -25,6 +25,7 @@ import ReaderHeader from '@/parts/ReaderHeader';
 import NoteSheet from '@/parts/NoteSheet';
 import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
 import { shareVerseImage } from '@/quran/shareImage';
+import { toggleBookmark } from '@/store/bookmarkService';
 import { toArabicNumerals } from '@/theme/fonts';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
 import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
@@ -52,6 +53,18 @@ export default function MushafScreen() {
   const [selected, setSelected] = useState<{ sura: number; aya: number } | null>(null);
 
   const [khatmah, setKhatmahMark] = useState<KhatmahMark | null>(null);
+
+  // 📑 رسالة قصيرة بعد إضافة/إزالة علامة (تختفي بعد ثانيتين)
+  const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const handleBookmark = useCallback(async (sura: number, aya: number) => {
+    const added = await toggleBookmark(sura, aya);
+    setToast(added ? '📑 أُضيفت العلامة، تلقاها في «آياتي»' : 'انشالت العلامة');
+  }, []);
 
   // 📝 الملاحظات: "سورة:آية" → النص
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -133,6 +146,7 @@ export default function MushafScreen() {
         onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
         notes={noteKeys}
         onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
+        onBookmarkRequest={handleBookmark}
         onShareImage={(fileName, dataUrl) => {
           shareVerseImage(fileName, dataUrl).catch(() =>
             Alert.alert('ما قدرنا نشارك الصورة', 'جرّب مرة ثانية'),
@@ -166,6 +180,12 @@ export default function MushafScreen() {
           <ColorPickerSheet onPick={handlePick} onClear={handleClear} />
         </View>
       )}
+
+      {toast !== null && (
+        <View style={styles.toast} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Text style={styles.toastText}>{toast}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -173,4 +193,9 @@ export default function MushafScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   cancel: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingTop: 10 },
+  toast: {
+    position: 'absolute', bottom: 40, alignSelf: 'center', maxWidth: '90%',
+    backgroundColor: 'rgba(15,61,36,0.92)', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 10,
+  },
+  toastText: { color: '#FFFFFF', fontSize: 14, textAlign: 'center' },
 });

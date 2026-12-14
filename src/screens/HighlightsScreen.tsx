@@ -1,7 +1,8 @@
 /**
- * 🎨 HighlightsScreen — «آياتي»: تبويبين
+ * 🎨 HighlightsScreen — «آياتي»: ثلاث تبويبات
  *   🎨 الملوّنة  → كل الآيات الملوّنة مع تصفية حسب اللون
  *   📝 ملاحظاتي → كل الملاحظات المكتوبة على الآيات
+ *   📑 العلامات → الآيات اللي حطيت عليها علامة (الأحدث أولًا)
  *
  *  [الكل] [🟡] [🟢] [🔵] ...     ← تصفية حسب اللون (الألوان المستخدمة فقط)
  *  ┃ البقرة · آية ٢٥٥ · صفحة ٤٢
@@ -17,6 +18,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { loadAllHighlights, buildHighlightList, HighlightItem } from '@/store/highlightService';
 import { getAllNotes, VerseNote } from '@/store/notesService';
+import { getAllBookmarks, removeBookmark, VerseBookmark } from '@/store/bookmarkService';
 import { getChapter, getVerse } from '@/quran/verseService';
 import { getPageForVerse } from '@/quran/pageService';
 import { QURAN_FONT, toArabicNumerals } from '@/theme/fonts';
@@ -26,7 +28,7 @@ import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
-type Tab = 'colors' | 'notes';
+type Tab = 'colors' | 'notes' | 'bookmarks';
 const isValidVerse = (s: number, v: number) => getVerse(s, v) !== undefined;
 
 export default function HighlightsScreen() {
@@ -36,6 +38,7 @@ export default function HighlightsScreen() {
   const [tab, setTab] = useState<Tab>(route.params?.tab ?? 'colors');
   const [items, setItems] = useState<HighlightItem[] | null>(null);
   const [notes, setNotes] = useState<VerseNote[] | null>(null);
+  const [bookmarks, setBookmarks] = useState<VerseBookmark[] | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
 
   // تتحدث كل ما رجعنا للشاشة (لو لوّن أو كتب ملاحظة في المصحف)
@@ -43,6 +46,7 @@ export default function HighlightsScreen() {
     useCallback(() => {
       loadAllHighlights().then((map) => setItems(buildHighlightList(map, isValidVerse)));
       getAllNotes().then((all) => setNotes(all.filter((n) => isValidVerse(n.surahId, n.verse))));
+      getAllBookmarks().then((all) => setBookmarks(all.filter((b) => isValidVerse(b.surahId, b.verse))));
     }, []),
   );
 
@@ -97,14 +101,54 @@ export default function HighlightsScreen() {
     </Pressable>
   );
 
+  const renderBookmark = ({ item }: ListRenderItemInfo<VerseBookmark>) => (
+    <Pressable
+      style={({ pressed }: { pressed: boolean }) => [styles.row, pressed && styles.rowPressed]}
+      onPress={() => openVerse(item.surahId, item.verse)}
+    >
+      <View style={styles.rowBody}>
+        <Text style={styles.meta}>📑 {metaLine(item.surahId, item.verse)}</Text>
+        <Text style={styles.verse} numberOfLines={2}>
+          {getVerse(item.surahId, item.verse)?.t}
+        </Text>
+      </View>
+      <Pressable
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel="شيل العلامة"
+        onPress={async () => {
+          await removeBookmark(item.surahId, item.verse);
+          setBookmarks((all) => (all ?? []).filter((b) => b !== item));
+        }}
+        style={styles.removeBtn}
+      >
+        <Text style={styles.removeText}>✕</Text>
+      </Pressable>
+    </Pressable>
+  );
+
   const tabs = (
     <View style={styles.tabs}>
       <TabButton label={`🎨 الملوّنة (${toArabicNumerals(items?.length ?? 0)})`} active={tab === 'colors'} onPress={() => setTab('colors')} />
       <TabButton label={`📝 ملاحظاتي (${toArabicNumerals(notes?.length ?? 0)})`} active={tab === 'notes'} onPress={() => setTab('notes')} />
+      <TabButton label={`📑 العلامات (${toArabicNumerals(bookmarks?.length ?? 0)})`} active={tab === 'bookmarks'} onPress={() => setTab('bookmarks')} />
     </View>
   );
 
-  if (items === null || notes === null) return <View style={styles.container} />;
+  if (items === null || notes === null || bookmarks === null) return <View style={styles.container} />;
+
+  if (tab === 'bookmarks') {
+    return (
+      <View style={styles.container}>
+        {tabs}
+        {bookmarks.length === 0 ? (
+          <Empty icon="📑" title="ما حطيت أي علامة بعد" text="افتح المصحف، اضغط على أي آية، ثم «علامة 📑»، وتلقاها هنا." />
+        ) : (
+          <FlatList data={bookmarks} keyExtractor={(x) => `${x.surahId}:${x.verse}`} renderItem={renderBookmark} initialNumToRender={15} />
+        )}
+      </View>
+    );
+  }
 
   if (tab === 'notes') {
     return (
@@ -179,6 +223,8 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
   tabs: { flexDirection: 'row-reverse', padding: SPACING.sm, gap: SPACING.sm, backgroundColor: c.backgroundCard },
   tab: { flex: 1, alignItems: 'center', paddingVertical: SPACING.sm, borderRadius: RADIUS.md },
   tabActive: { backgroundColor: c.selected },
+  removeBtn: { justifyContent: 'center', paddingHorizontal: SPACING.md },
+  removeText: { fontSize: FONT_SIZE.md, color: c.textMuted },
   tabText: { fontSize: FONT_SIZE.sm, color: c.textMedium },
   tabTextActive: { color: c.textDark, fontWeight: FONT_WEIGHT.bold },
   noteText: { fontSize: FONT_SIZE.md, color: c.textDark, textAlign: 'right', marginTop: SPACING.sm, lineHeight: 24 },
