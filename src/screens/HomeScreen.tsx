@@ -130,6 +130,14 @@ export default function HomeScreen() {
           <Text style={styles.searchBtnText}>🔍  ابحث في آيات القرآن</Text>
         </Pressable>
 
+        {/* ── آياتي الملوّنة ── */}
+        <Pressable
+          style={({ pressed }: { pressed: boolean }) => [styles.searchBtn, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('Highlights')}
+        >
+          <Text style={styles.searchBtnText}>🎨  آياتي الملوّنة</Text>
+        </Pressable>
+
         {/* ── متابعة القراءة ── */}
         {(lastPage !== null || khatmah !== null) && (
           <View style={styles.readingRow}>

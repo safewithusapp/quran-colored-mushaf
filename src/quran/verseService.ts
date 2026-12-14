@@ -28,6 +28,13 @@ export const TOTAL_VERSES = ALL_VERSES.length; // 6236
 /** البسملة كما هي في المصدر (الآية الأولى من الفاتحة) — لا تُكتب يدويًا */
 export const BASMALA_TEXT = ALL_VERSES[0].t;
 
+const VERSE_INDEX = new Map(ALL_VERSES.map((x) => [`${x.s}:${x.v}`, x]));
+
+/** اجلب آية واحدة بالرقم (من النص المفحوص)، أو undefined لو ما لها وجود */
+export function getVerse(surahId: number, verse: number): VerseRecord | undefined {
+  return VERSE_INDEX.get(`${surahId}:${verse}`);
+}
+
 /** اجلب بيانات سورة بالرقم */
 export function getChapter(surahId: number): Chapter | undefined {
   return ALL_CHAPTERS.find((c) => c.id === surahId);
