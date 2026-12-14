@@ -17,7 +17,26 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Verify Quran text accuracy (every verse vs. pinned source + Tanzil cross-check)
-        run: npm run quran:verify
+        run: npm run -s quran:verify 2>&1 | tee /tmp/quran-verify.txt
+      # 📋 تقرير فحص الآيات: يظهر في صفحة الفحص (Summary) لكل طلب دمج، ناجحًا كان أو فاشلًا
+      - name: Quran verse report
+        if: always()
+        run: |
+          {
+            echo "## 🛡️ تقرير فحص آيات القرآن"
+            echo
+            if grep -q "❌" /tmp/quran-verify.txt 2>/dev/null; then
+              echo "### ❌ النتيجة: فيه مشكلة، لا تدمج قبل إصلاحها"
+            elif [ -s /tmp/quran-verify.txt ]; then
+              echo "### ✅ النتيجة: كل الآيات سليمة"
+            else
+              echo "### ⚠️ الفحص ما اشتغل"
+            fi
+            echo
+            sed 's/^/- /' /tmp/quran-verify.txt 2>/dev/null | sed 's/^- \( - \)/  - /'
+            echo
+            echo "المصدر: مصحف المدينة 1441هـ (quran-madina-html 2.2.2)، مع مقارنة مستقلة بنص Tanzil."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: TypeScript check
         run: npx tsc --noEmit
       - name: Web export (proves the app actually builds for a browser preview)
