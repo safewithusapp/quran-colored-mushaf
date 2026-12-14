@@ -12,7 +12,8 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import DailyVerseModal from '@/parts/DailyVerseModal';
 import { APP_COLORS } from '@/theme/colors';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
-import { ALL_CHAPTERS, getChapter } from '@/quran/verseService';
+import { ALL_CHAPTERS, BASMALA_TEXT, getChapter } from '@/quran/verseService';
+import { QURAN_FONT } from '@/theme/fonts';
 import { getSurahForPage } from '@/quran/pageService';
 import { getLastPage, getKhatmah, khatmahPercent, KhatmahMark } from '@/store/readingService';
 
@@ -81,7 +82,8 @@ export default function HomeScreen() {
       >
         {/* ── رأس الصفحة ── */}
         <View style={styles.header}>
-          <Text style={styles.bismillah}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</Text>
+          {/* البسملة من نص المصحف المفحوص (الفاتحة ١)، بخط مصحف المدينة: لا تُكتب باليد */}
+          <Text style={styles.bismillah}>{BASMALA_TEXT}</Text>
           <Text style={styles.appTitle}>القرآن الكريم</Text>
           <Text style={styles.appSubtitle}>المصحف الملوّن</Text>
         </View>
@@ -235,12 +237,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
   },
   bismillah: {
-    fontSize: FONT_SIZE.md,
+    fontFamily: QURAN_FONT,
+    fontSize: FONT_SIZE.lg,
     color: APP_COLORS.gold,
-    opacity: 0.8,
+    opacity: 0.9,
     marginBottom: SPACING.sm,
     textAlign: 'center',
-    lineHeight: LINE_HEIGHT.body,
+    lineHeight: LINE_HEIGHT.verse,
   },
   appTitle: {
     fontSize: FONT_SIZE.display,
