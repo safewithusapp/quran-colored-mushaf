@@ -1,6 +1,6 @@
 // 🛡️ فحص دقة نص القرآن — يعمل في كل تحديث (GitHub Actions) ويوقف الدمج عند أي اختلاف.
 // الاستخدام: npm run quran:verify
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { readSourceVerses, sha256, surahFingerprints } from './source.mjs';
 
 const ROOT = new URL('../../', import.meta.url);
@@ -59,6 +59,28 @@ for (const s of Object.keys(ref.surahs)) {
 const fontHash = sha256(read('assets/fonts/madina-qmh.ttf'));
 const expectedFont = read('scripts/quran/font.sha256').toString().trim();
 if (fontHash !== expectedFont) fail('ملف خط المصحف تغيّر');
+
+// ٨) ممنوع كتابة نص قرآني باليد داخل كود التطبيق: كل آية تُعرض تُقرأ من quran-text.json المفحوص.
+//    نعدّ علامات التشكيل والضبط في كل سطر كود (بعد حذف التعليقات): ٤ علامات أو أكثر = نص مكتوب باليد.
+//    (هذا الفحص أُضيف بعد ما وجدنا البسملة في الرئيسية مكتوبة باليد بـ«الله» بدل «ٱللَّهِ» كما في مصحف المدينة)
+const MARKS = /[\u064B-\u0652\u0670\u06D6-\u06ED]/g;
+function codeFiles(dir) {
+  return readdirSync(new URL(dir, ROOT), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? codeFiles(`${dir}${e.name}/`) : /\.(ts|tsx)$/.test(e.name) ? [`${dir}${e.name}`] : [],
+  );
+}
+for (const file of ['App.tsx', ...codeFiles('src/')]) {
+  let inBlock = false;
+  read(file).toString('utf8').split('\n').forEach((line, i) => {
+    let code = line;
+    if (inBlock) { const end = code.indexOf('*/'); if (end < 0) return; code = code.slice(end + 2); inBlock = false; }
+    code = code.replace(/\/\*.*?\*\//g, '');
+    const open = code.indexOf('/*');
+    if (open >= 0) { inBlock = true; code = code.slice(0, open); }
+    code = code.replace(/(^|[^:])\/\/.*$/, '$1').replace(/\{\/\*.*?\*\/\}/g, '');
+    if ((code.match(MARKS) || []).length >= 4) fail(`${file}:${i + 1} فيه نص قرآني مكتوب باليد، خذه من quran-text.json`);
+  });
+}
 
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في نص القرآن:`);
