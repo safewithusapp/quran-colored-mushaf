@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { readerPage, parseReaderEvent, ReaderCommand, ReaderEvent, ReaderTheme } from './hostPage';
+import { getVerse } from '../verseService';
+import { buildShareCard } from '../shareCard';
 
 export interface MushafViewProps {
   /** الصفحة اللي يفتح عليها القارئ (١ إلى ٦٠٤) */
@@ -15,6 +17,8 @@ export interface MushafViewProps {
   /** الآيات اللي عليها ملاحظة ("سورة:آية") */
   notes?: string[];
   onNoteRequest?: (sura: number, aya: number) => void;
+  /** صورة الآية جاهزة للمشاركة (PNG) */
+  onShareImage?: (fileName: string, dataUrl: string) => void;
 }
 
 /**
@@ -23,11 +27,11 @@ export interface MushafViewProps {
  * send(): ترسل أمرًا للصفحة (تنتظر لين تجهز الصفحة).
  */
 export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) => void) {
-  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest } = props;
+  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest, onShareImage } = props;
 
   // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الوضع الليلي أو الصفحة يوصل برسالة، بدون إعادة تحميل
   const html = useMemo(
-    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨', noteActionTitle: 'ملاحظة 📝' }),
+    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨', noteActionTitle: 'ملاحظة 📝', shareActionTitle: 'شارك صورة 🖼️' }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
@@ -47,8 +51,8 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
   useEffect(() => { send({ kind: 'notes', value: notes ?? [] }); }, [notes, send]);
   useEffect(() => { if (goToPage) send({ kind: 'goto', value: goToPage }); }, [goToPage, send]);
 
-  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest });
-  handlers.current = { onPageChange, onColorRequest, onNoteRequest };
+  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest, onShareImage });
+  handlers.current = { onPageChange, onColorRequest, onNoteRequest, onShareImage };
 
   const handleRaw = useCallback((raw: unknown) => {
     const event: ReaderEvent | null = parseReaderEvent(raw);
@@ -64,6 +68,12 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
       handlers.current.onColorRequest?.(event.value.sura, event.value.aya);
     } else if (event.kind === 'note') {
       handlers.current.onNoteRequest?.(event.value.sura, event.value.aya);
+    } else if (event.kind === 'share') {
+      // 🖼️ نص الآية يُرسل للصفحة من النص المفحوص (مو من شاشة القارئ)، والصفحة ترسم الصورة
+      const verse = getVerse(event.value.sura, event.value.aya);
+      if (verse) deliverRef.current({ kind: 'shareCard', value: buildShareCard(verse) });
+    } else if (event.kind === 'shareImage') {
+      handlers.current.onShareImage?.(event.value.fileName, event.value.dataUrl);
     } else if (event.kind === 'error' && __DEV__) {
       console.warn('[mushaf]', event.value);
     }

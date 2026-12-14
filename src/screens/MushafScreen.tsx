@@ -6,12 +6,13 @@
  *  │   صفحة المصحف كما هي في    │  ← سحب يمين/يسار بين الصفحات
  *  │   المطبوع، سطرًا بسطر       │  ← اضغط على آية: «لوّن الآية 🎨»
  *  └───────────────────────────┘
+ *       اضغط على آية: لوّن، ملاحظة 📝، أو «شارك صورة 🖼️»
  *               ٢
  *
  * النص والخط وتقسيم الصفحات كلها مضمّنة في التطبيق (بدون إنترنت)، من مصدر واحد مفحوص.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, StatusBar } from 'react-native';
+import { View, Text, Pressable, StyleSheet, StatusBar, Alert } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,6 +24,7 @@ import ColorPickerSheet from '@/parts/ColorPickerSheet';
 import ReaderHeader from '@/parts/ReaderHeader';
 import NoteSheet from '@/parts/NoteSheet';
 import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
+import { shareVerseImage } from '@/quran/shareImage';
 import { toArabicNumerals } from '@/theme/fonts';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
 import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
@@ -131,6 +133,11 @@ export default function MushafScreen() {
         onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
         notes={noteKeys}
         onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
+        onShareImage={(fileName, dataUrl) => {
+          shareVerseImage(fileName, dataUrl).catch(() =>
+            Alert.alert('ما قدرنا نشارك الصورة', 'جرّب مرة ثانية'),
+          );
+        }}
       />
 
       {noteFor !== null && (

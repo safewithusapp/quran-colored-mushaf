@@ -25,6 +25,7 @@ A fully free Quran app, built as sadaqa jariya — no ads, no subscriptions, no 
     │   ├── 📄 searchService.ts👉 البحث في الآيات (arabicSearch.ts يجهّز الكلمات للمقارنة)
     │   ├── 📄 verseService.ts 👉 جلب السور والآيات
     │   ├── 📄 juzService.ts   👉 رقم الجزء لأي آية
+    │   ├── 📄 shareCard.ts    👉 صورة «شارك الآية»: النص من المصدر المفحوص (shareImage.ts يفتح قائمة المشاركة)
     │   ├── 📄 dailyVerse.ts   👉 اختيار آية اليوم بلا تكرار
     │   └── 📄 notifications.ts👉 إشعار آية اليوم الصباحي
     ├── 📁 store/              👉 الحفظ على الجوال: ألوان التظليل، الملاحظات، آخر قراءة، علامة الختمة، الوضع الليلي
