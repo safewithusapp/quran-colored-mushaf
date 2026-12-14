@@ -6,6 +6,7 @@ import {
   getVerseHighlight,
   setVerseHighlight,
   getAllHighlightsForSurahAsMap,
+  getAllHighlights,
 } from '@/store/storage';
 
 export type HighlightMap = Record<string, string>;
@@ -13,6 +14,11 @@ export type HighlightMap = Record<string, string>;
 /** اقرأ كل ألوان سورة معينة */
 export async function loadSurahHighlights(surahId: number): Promise<HighlightMap> {
   return getAllHighlightsForSurahAsMap(surahId);
+}
+
+/** اقرأ ألوان المصحف كله (للقارئ بصفحات المدينة) */
+export async function loadAllHighlights(): Promise<HighlightMap> {
+  return getAllHighlights();
 }
 
 /** احفظ لون آية */

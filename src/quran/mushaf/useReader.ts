@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { readerPage, parseReaderEvent, ReaderCommand, ReaderEvent, ReaderTheme } from './hostPage';
+
+export interface MushafViewProps {
+  /** الصفحة اللي يفتح عليها القارئ (١ إلى ٦٠٤) */
+  initialPage: number;
+  totalPages: number;
+  theme: ReaderTheme;
+  /** ألوان الآيات المحفوظة: "سورة:آية" → لون */
+  colors: Record<string, string>;
+  /** لما يطلب التطبيق الانتقال لصفحة معيّنة (من الفهرس مثلًا) */
+  goToPage?: number;
+  onPageChange?: (page: number) => void;
+  onColorRequest?: (sura: number, aya: number) => void;
+}
+
+/**
+ * 🧠 المنطق المشترك بين نسخة الجوال (WebView) ونسخة الويب (iframe):
+ * يبني صفحة القارئ مرة وحدة، ويرتب الرسائل ذهابًا وإيابًا.
+ * send(): ترسل أمرًا للصفحة (تنتظر لين تجهز الصفحة).
+ */
+export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) => void) {
+  const { initialPage, totalPages, theme, colors, goToPage, onPageChange, onColorRequest } = props;
+
+  // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الصفحة يوصل برسالة، بدون إعادة تحميل
+  const html = useMemo(
+    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨' }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const ready = useRef(false);
+  const queue = useRef<ReaderCommand[]>([]);
+  const deliverRef = useRef(deliver);
+  deliverRef.current = deliver;
+
+  const send = useCallback((cmd: ReaderCommand) => {
+    if (ready.current) deliverRef.current(cmd);
+    else queue.current = [...queue.current.filter((c) => c.kind !== cmd.kind), cmd];
+  }, []);
+
+  useEffect(() => { send({ kind: 'colors', value: colors }); }, [colors, send]);
+  useEffect(() => { if (goToPage) send({ kind: 'goto', value: goToPage }); }, [goToPage, send]);
+
+  const handlers = useRef({ onPageChange, onColorRequest });
+  handlers.current = { onPageChange, onColorRequest };
+
+  const handleRaw = useCallback((raw: unknown) => {
+    const event: ReaderEvent | null = parseReaderEvent(raw);
+    if (!event) return;
+    if (event.kind === 'ready') {
+      ready.current = true;
+      const pending = queue.current;
+      queue.current = [];
+      pending.forEach((cmd) => deliverRef.current(cmd));
+    } else if (event.kind === 'page') {
+      handlers.current.onPageChange?.(event.value);
+    } else if (event.kind === 'color') {
+      handlers.current.onColorRequest?.(event.value.sura, event.value.aya);
+    } else if (event.kind === 'error' && __DEV__) {
+      console.warn('[mushaf]', event.value);
+    }
+  }, []);
+
+  return { html, handleRaw };
+}

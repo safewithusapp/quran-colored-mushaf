@@ -1,140 +1,285 @@
-// 🕌 هذا الملف مبني فوق مكتبة quran-madina-html (Tarek Eldeeb)
-// المصدر: https://github.com/tarekeldeeb/quran-madina-html — رخصة "وقف" العامة 2.0
-// تُظهر صفحات القرآن بنفس شكل وتخطيط مصحف المدينة المطبوع (مجمع الملك فهد)، كنص حقيقي
-// وليس صورة، بخط عثمان طه (توفير: أحمد الغريب).
+// 🕌 صفحة القارئ: تعرض صفحات مصحف المدينة الـ ٦٠٤ داخل WebView (الجوال) أو iframe (الويب).
 //
-// هذا الملف معدَّل عن الأصل (hostPage في react-native/src/page.js من المشروع):
-// أضفنا حقن CSS مخصص لتلوين أي آية بأي لون يختاره المستخدم (خلفية فقط، الحروف لا تتغير)،
-// عبر فئات CSS الثابتة الموثّقة في المشروع الأصلي (quran-madina-html-SSS-VVV).
+// المحرك هو مكتبة quran-madina-html لطارق الديب (رخصة «وقف» العامة 2.0) كما هي بدون تعديل،
+// وكل ملفاتها (الكود، التنسيق، الخط، بيانات الصفحات) مضمّنة داخل التطبيق في engine.json،
+// فما يحتاج القارئ أي إنترنت. engine.json يُبنى آليًا (npm run quran:build) ويُفحص بايتًا ببايت
+// مقابل المصدر المثبّت في كل فحص (npm run quran:verify).
+//
+// كيف يشتغل بدون إنترنت؟ المكتبة تطلب ملفاتها من عنوان وهمي (OFFLINE_BASE)، وهذه الصفحة
+// تعترض الطلب وترد بالملف المضمّن بدل الإنترنت.
 
-export const DEFAULT_SRC = 'https://unpkg.com/quran-madina-html@2';
-export const DEFAULT_CDN = 'https://unpkg.com/quran-madina-html@2/';
+import engine from './engine.json';
 
-export interface AyaAction {
-  id: string;
-  title: string;
-  icon?: string;
-  order?: number;
+/** عنوان وهمي لا يُفتح أبدًا: كل طلب له يُرد عليه من الملفات المضمّنة */
+export const OFFLINE_BASE = 'https://qmh.offline/';
+
+export interface ReaderTheme {
+  /** لون ورقة المصحف */
+  paper: string;
+  /** لون الحروف */
+  ink: string;
+  /** لون الخلفية خلف الورقة */
+  background: string;
+  /** لون رقم الصفحة */
+  muted: string;
 }
 
-export interface HostPageConfig {
-  page?: number;
-  sura?: number;
-  aya?: string;
-  headless?: boolean;
-  src?: string;
-  cdn?: string;
-  textColor?: string;
-  backgroundColor?: string;
-  fontSize?: number;
-  ayaActions?: AyaAction[];
-  /** { "2:255": "#FFCC80", ... } — لون خلفية كل آية ملوّنة */
-  highlightColors?: Record<string, string>;
+export interface ReaderPageConfig {
+  initialPage: number;
+  totalPages: number;
+  theme: ReaderTheme;
+  /** عنوان زر التلوين في نافذة الآية */
+  colorActionTitle: string;
 }
 
-function versesSelector(verseKey: string): string {
-  // "2:255" -> ".quran-madina-html-002-255"
-  const [sura, aya] = verseKey.split(':');
-  const pad = (n: string) => n.padStart(3, '0');
-  return `.quran-madina-html-${pad(sura)}-${pad(aya)}`;
+/** رسالة من صفحة القارئ إلى التطبيق */
+export type ReaderEvent =
+  | { kind: 'ready'; value: number }
+  | { kind: 'page'; value: number }
+  | { kind: 'color'; value: { sura: number; aya: number } }
+  | { kind: 'error'; value: string };
+
+/** أمر من التطبيق إلى صفحة القارئ */
+export type ReaderCommand =
+  | { kind: 'colors'; value: Record<string, string> }
+  | { kind: 'goto'; value: number };
+
+/** يحوّل أي قيمة لنص JavaScript آمن داخل وسم <script> */
+function safeJs(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 }
 
-function buildHighlightCss(colors: Record<string, string> | undefined): string {
-  if (!colors) return '';
-  return Object.entries(colors)
-    .map(([key, color]) => `${versesSelector(key)} { background-color: ${color} !important; }`)
-    .join('\n');
+export function shardUrl(index: number): string {
+  return `${OFFLINE_BASE}assets/db/v2/Madina-${engine.layout}/juz-${String(index + 1).padStart(2, '0')}.json`;
 }
+export const MANIFEST_URL = `${OFFLINE_BASE}assets/db/v2/Madina-${engine.layout}/manifest.json`;
 
-/** الصفحة الكاملة اللي تفتح داخل الـ WebView — تبني نص المصحف + تلوين الآيات + أزرار الإجراءات */
-export function hostPage(config: HostPageConfig): string {
-  const {
-    page,
-    sura,
-    aya,
-    headless,
-    src = DEFAULT_SRC,
-    cdn = DEFAULT_CDN,
-    textColor = '#1B1B1B',
-    backgroundColor = 'transparent',
-    fontSize,
-    ayaActions = [],
-    highlightColors,
-  } = config;
-
-  const attrs: Record<string, string> = {};
-  if (page !== undefined) {
-    attrs.page = String(page);
-  } else if (sura !== undefined) {
-    attrs.sura = String(sura);
-    if (aya) attrs.aya = aya;
+/** يقرأ رسالة الصفحة ويتأكد من شكلها قبل ما يثق فيها */
+export function parseReaderEvent(raw: unknown): ReaderEvent | null {
+  let msg: any = raw;
+  if (typeof raw === 'string') {
+    try { msg = JSON.parse(raw); } catch { return null; }
   }
-  if (headless) attrs.headless = '';
+  if (!msg || typeof msg !== 'object') return null;
+  switch (msg.kind) {
+    case 'ready':
+    case 'page':
+      return Number.isInteger(msg.value) ? { kind: msg.kind, value: msg.value } : null;
+    case 'color':
+      return msg.value && Number.isInteger(msg.value.sura) && Number.isInteger(msg.value.aya)
+        ? { kind: 'color', value: { sura: msg.value.sura, aya: msg.value.aya } }
+        : null;
+    case 'error':
+      return { kind: 'error', value: String(msg.value) };
+    default:
+      return null;
+  }
+}
 
-  const attrsJson = JSON.stringify(attrs);
-  const actionsJson = JSON.stringify(ayaActions);
-  const customCss = buildHighlightCss(highlightColors);
+/** الصفحة الكاملة اللي تفتح داخل WebView/iframe مرة وحدة، والتنقل بين الصفحات يصير داخلها */
+export function readerPage({ initialPage, totalPages, theme, colorActionTitle }: ReaderPageConfig): string {
+  const shardUrls: Record<string, number> = {};
+  engine.shards.forEach((_, i) => { shardUrls[shardUrl(i)] = i; });
 
   return `<!DOCTYPE html>
 <html dir="rtl" lang="ar"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>mushaf</title>
+<style id="quran-madina-html">${engine.css.replace(/<\//g, '<\\/')}</style>
 <style>
-  html, body { margin: 0; padding: 0; background: transparent; }
-  body { display: flow-root; color: ${textColor}; background: ${backgroundColor}; }
-  /* تلوين الآيات المختارة — خلفية فقط، لا تمس الحروف ولا تكسر محاذاة السطر */
-  ${customCss}
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: ${theme.background}; }
+  #book {
+    display: flex; flex-direction: row; direction: rtl; height: 100%;
+    overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  #book::-webkit-scrollbar { display: none; }
+  .slot {
+    flex: 0 0 100%; width: 100%; height: 100%; box-sizing: border-box;
+    scroll-snap-align: start; scroll-snap-stop: always;
+    overflow-y: auto; overflow-x: hidden; padding: 10px 0 14px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .sheet { background: ${theme.paper}; border-radius: 6px; padding: 6px 4px; color: ${theme.ink}; }
+  .num { color: ${theme.muted}; font: 13px/1.6 system-ui, sans-serif; margin-top: 6px; text-align: center; }
+  quran-madina-html { --qmh-background: ${theme.paper}; --qmh-header: ${theme.ink}; color: ${theme.ink}; }
 </style>
+<style id="qmh-colors"></style>
 </head><body>
+<div id="book"></div>
 <script>
-  function qmhPost(kind, value) {
-    // 📡 جسر الرسائل: جوال حقيقي (WebView) يستخدم ReactNativeWebView،
-    // ومعاينة الويب (داخل iframe) تستخدم postMessage العادية لنفس الرسالة
+(function () {
+  var MANIFEST_URL = ${safeJs(MANIFEST_URL)};
+  var SHARD_URLS = ${safeJs(shardUrls)};
+  var MANIFEST = ${safeJs(engine.manifest)};
+  var SHARDS = ${safeJs(engine.shards)};
+  var FONT_NAME = ${safeJs(engine.fontName)};
+  var FONT_B64 = ${safeJs(engine.font)};
+  var TOTAL = ${Number(totalPages) | 0};
+  var current = ${Number(initialPage) | 0};
+
+  // 📡 جسر الرسائل مع التطبيق: الجوال (ReactNativeWebView) أو الويب (iframe)
+  function post(kind, value) {
     var msg = JSON.stringify({ kind: kind, value: value });
     try {
-      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) {
-        window.ReactNativeWebView.postMessage(msg);
-      } else if (window.parent && window.parent !== window) {
-        window.parent.postMessage(msg, '*');
-      }
+      if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) window.ReactNativeWebView.postMessage(msg);
+      else if (window.parent && window.parent !== window) window.parent.postMessage(msg, '*');
     } catch (e) {}
   }
-  function qmhReport() {
-    qmhPost('height', Math.ceil(document.body.getBoundingClientRect().height));
-  }
-  window.open = function (url) { qmhPost('open', String(url)); return null; };
+  window.addEventListener('error', function (e) { post('error', String(e && e.message)); });
+  window.open = function () { return null; };
 
-  var qmhActionIds = [];
-  function qmhActions(list) {
-    customElements.whenDefined('quran-madina-html').then(function (Q) {
-      var ids = (list || []).map(function (a) { return a.id; });
-      qmhActionIds.forEach(function (id) { if (ids.indexOf(id) < 0) Q.unregisterAction(id); });
-      qmhActionIds = ids;
-      (list || []).forEach(function (a) {
-        Q.registerAction({ id: a.id, title: a.title, icon: a.icon, order: a.order,
-          onSelect: function (v) {
-            qmhPost('action', { id: a.id, sura: v.sura, aya: v.aya, page: v.page, text: v.text, suraName: v.suraName });
-          } });
-      });
+  // 📦 أي طلب من المكتبة لملف بياناتها يُرد عليه من الملفات المضمّنة، بدون إنترنت
+  function OfflineXHR() { this.readyState = 0; this.status = 0; this.responseText = ''; this.onreadystatechange = null; this.onload = null; this.onerror = null; }
+  OfflineXHR.prototype.open = function (method, url) { this._url = String(url); this.readyState = 1; };
+  OfflineXHR.prototype.setRequestHeader = function () {};
+  OfflineXHR.prototype.overrideMimeType = function () {};
+  OfflineXHR.prototype.abort = function () {};
+  OfflineXHR.prototype.send = function () {
+    var self = this, url = this._url, body = null;
+    if (url === MANIFEST_URL) body = MANIFEST;
+    else if (Object.prototype.hasOwnProperty.call(SHARD_URLS, url)) body = SHARDS[SHARD_URLS[url]];
+    setTimeout(function () {
+      self.readyState = 4;
+      self.status = body === null ? 404 : 200;
+      self.responseText = body === null ? '' : body;
+      self.response = self.responseText;
+      if (body === null) post('error', 'missing ' + url);
+      if (self.onreadystatechange) self.onreadystatechange();
+      if (body !== null && self.onload) self.onload();
+      if (body === null && self.onerror) self.onerror();
+    }, 0);
+  };
+  OfflineXHR.UNSENT = 0; OfflineXHR.OPENED = 1; OfflineXHR.DONE = 4;
+  window.XMLHttpRequest = OfflineXHR;
+
+  // 🔤 الخط يُحمَّل من الملف المضمّن بدل الإنترنت
+  var fontBytes = null;
+  function fontData() {
+    if (!fontBytes) {
+      var bin = atob(FONT_B64), arr = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      fontBytes = arr.buffer;
+    }
+    return fontBytes;
+  }
+  var RealFontFace = window.FontFace;
+  window.FontFace = function (family, source, desc) {
+    if (typeof source === 'string' && source.indexOf(FONT_NAME) >= 0) source = fontData();
+    return new RealFontFace(family, source, desc);
+  };
+
+  // 📏 حجم الخط يناسب عرض الشاشة (عرض السطر في المصحف ثابت بوحدة em)
+  var lineEm = JSON.parse(MANIFEST).line_width;
+  var fontSize = Math.max(10, Math.min(40, Math.floor(((window.innerWidth - 16) / lineEm) * 10) / 10));
+
+  // 📚 ٦٠٤ خانة، وكل صفحة تُرسم فقط لما تقرب من الشاشة (توفيرًا للذاكرة)
+  var book = document.getElementById('book');
+  var slots = [];
+  for (var p = 1; p <= TOTAL; p++) {
+    var slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.setAttribute('data-page', String(p));
+    book.appendChild(slot);
+    slots.push(slot);
+  }
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function arabicNum(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[d]; }); }
+  function render(p) {
+    var slot = slots[p - 1];
+    if (!slot || slot.firstChild) return;
+    var sheet = document.createElement('div');
+    sheet.className = 'sheet';
+    var tag = document.createElement('quran-madina-html');
+    tag.setAttribute('page', String(p));
+    sheet.appendChild(tag);
+    var num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = arabicNum(p);
+    slot.appendChild(sheet);
+    slot.appendChild(num);
+  }
+  function unrender(p) {
+    var slot = slots[p - 1];
+    if (slot) while (slot.firstChild) slot.removeChild(slot.firstChild);
+  }
+  var KEEP = 2;
+  function around(p) {
+    for (var i = 1; i <= TOTAL; i++) {
+      var d = Math.abs(i - p);
+      if (d <= KEEP) render(i);
+      else if (d > KEEP + 2 && slots[i - 1].firstChild) unrender(i);
+    }
+  }
+  function goTo(p, smooth) {
+    p = Math.max(1, Math.min(TOTAL, p | 0));
+    around(p);
+    slots[p - 1].scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', inline: 'start', block: 'nearest' });
+  }
+
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting && e.intersectionRatio >= 0.6) {
+        var p = parseInt(e.target.getAttribute('data-page'), 10);
+        around(p);
+        if (p !== current) { current = p; post('page', p); }
+      }
     });
+  }, { root: book, threshold: [0.6] });
+  slots.forEach(function (s) { observer.observe(s); });
+
+  // ⌨️ الأسهم في معاينة الويب: اليسار = الصفحة التالية (مثل المصحف)
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') goTo(current + 1, true);
+    if (e.key === 'ArrowRight') goTo(current - 1, true);
+  });
+
+  // 🎨 أوامر التطبيق: الألوان المحفوظة، والانتقال لصفحة
+  function pad3(n) { return ('00' + n).slice(-3); }
+  function receive(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.kind === 'colors' && msg.value && typeof msg.value === 'object') {
+      var css = Object.keys(msg.value).map(function (key) {
+        var parts = key.split(':'), color = String(msg.value[key]);
+        if (!/^#[0-9a-fA-F]{3,8}$/.test(color) || parts.length !== 2) return '';
+        return '.quran-madina-html-' + pad3(parts[0] | 0) + '-' + pad3(parts[1] | 0) + ' { background-color: ' + color + ' !important; border-radius: 4px; }';
+      }).join(' ');
+      document.getElementById('qmh-colors').textContent = css;
+    } else if (msg.kind === 'goto') {
+      goTo(msg.value, false);
+    }
   }
+  window.qmhReceive = receive;
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return;
+    try { receive(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); } catch (err) {}
+  });
 
-  var tag = document.createElement('quran-madina-html');
-  tag.id = 'qmh';
-  var attrs = ${attrsJson};
-  Object.keys(attrs).forEach(function (k) { tag.setAttribute(k, attrs[k]); });
-  document.body.appendChild(tag);
-
+  // 🚀 تشغيل المكتبة نفسها، بخط بحجم الشاشة، وكل ملفاتها من العنوان الوهمي
   var script = document.createElement('script');
-  script.src = ${JSON.stringify(src)};
-  script.setAttribute('data-cdn', ${JSON.stringify(cdn)});
-  ${fontSize ? `script.setAttribute('data-font-size', '${fontSize}');` : ''}
-  script.onerror = function () { qmhPost('error', 'could not load ' + script.src); };
+  script.setAttribute('data-cdn', ${safeJs(OFFLINE_BASE)});
+  script.setAttribute('data-layout', ${safeJs(engine.layout)});
+  script.setAttribute('data-font-size', String(fontSize));
+  script.textContent = ${safeJs(engine.js)};
   document.head.appendChild(script);
 
-  new ResizeObserver(qmhReport).observe(document.body);
-  qmhActions(${actionsJson});
+  customElements.whenDefined('quran-madina-html').then(function () {
+    var Q = customElements.get('quran-madina-html');
+    // نافذة الآية فيها زر التلوين فقط (بدون روابط لمواقع خارجية)
+    Q.clearActions();
+    Q.registerAction({
+      id: 'colorize', title: ${safeJs(colorActionTitle)}, order: 5,
+      onSelect: function (v) { post('color', { sura: v.sura, aya: v.aya }); }
+    });
+  });
+
+  goTo(current, false);
+  post('ready', current);
+})();
 </script>
 </body></html>
 `;
