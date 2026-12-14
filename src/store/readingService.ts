@@ -4,9 +4,11 @@
  *
  * reading:lastPage  -> آخر صفحة فُتحت في القارئ (تتحدث تلقائيًا)
  * reading:khatmah   -> علامة الختمة: صفحة يحددها القارئ بنفسه بزر 🔖 + تاريخ وضعها
+ * reading:plan      -> خطة الختمة: عدد الأيام وتاريخ البداية (حساب الورد في khatmahPlan.ts)
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TOTAL_PAGES, clampPage } from '@/quran/pageService';
+import { KhatmahPlan, parsePlan, localDateString } from './khatmahPlan';
 
 const LAST_PAGE_KEY = 'reading:lastPage';
 const KHATMAH_KEY = 'reading:khatmah';
@@ -61,4 +63,22 @@ export async function clearKhatmah(): Promise<void> {
 /** نسبة التقدم في الختمة (٠ إلى ١٠٠) حسب الصفحة */
 export function khatmahPercent(page: number): number {
   return Math.round((clampPage(page) / TOTAL_PAGES) * 100);
+}
+
+// ━━━ 📅 خطة الختمة (ورد يومي) ━━━
+const PLAN_KEY = 'reading:plan';
+
+export async function getPlan(): Promise<KhatmahPlan | null> {
+  return parsePlan(await AsyncStorage.getItem(PLAN_KEY));
+}
+
+/** يبدأ خطة جديدة من اليوم */
+export async function startPlan(days: number): Promise<KhatmahPlan> {
+  const plan = { days, startDate: localDateString(new Date()) };
+  await AsyncStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+  return plan;
+}
+
+export async function clearPlan(): Promise<void> {
+  await AsyncStorage.removeItem(PLAN_KEY);
 }

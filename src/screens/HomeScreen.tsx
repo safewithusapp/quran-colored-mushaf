@@ -17,7 +17,9 @@ import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 import { ALL_CHAPTERS, BASMALA_TEXT, getChapter } from '@/quran/verseService';
 import { QURAN_FONT } from '@/theme/fonts';
 import { getSurahForPage } from '@/quran/pageService';
-import { getLastPage, getKhatmah, khatmahPercent, KhatmahMark } from '@/store/readingService';
+import { getLastPage, getKhatmah, khatmahPercent, KhatmahMark, getPlan } from '@/store/readingService';
+import { KhatmahPlan, localDateString, todayWird } from '@/store/khatmahPlan';
+import { toArabicNumerals } from '@/theme/fonts';
 
 // 📊 أرقام المصحف: السور من الفهرس، والأجزاء والصفحات ثابتة في مصحف المدينة
 const TOTAL_JUZ = 30;
@@ -67,12 +69,22 @@ export default function HomeScreen() {
   // 📌 آخر قراءة وعلامة الختمة: تتحدث كل ما رجعنا للشاشة الرئيسية
   const [lastPage, setLastPageState] = useState<number | null>(null);
   const [khatmah, setKhatmahState] = useState<KhatmahMark | null>(null);
+  const [plan, setPlan] = useState<KhatmahPlan | null>(null);
   useFocusEffect(
     useCallback(() => {
       getLastPage().then(setLastPageState);
       getKhatmah().then(setKhatmahState);
+      getPlan().then(setPlan);
     }, []),
   );
+  // 📅 ورد اليوم: «تم» لو علامة الختمة (أو آخر صفحة) وصلت نهاية ورد اليوم
+  const wird = plan ? todayWird(plan, localDateString(new Date()), TOTAL_PAGES) : null;
+  const reached = khatmah?.page ?? lastPage ?? 0;
+  const wirdDetail = !wird
+    ? 'اختر مدة ختمتك، ونقسّم لك المصحف وردًا كل يوم'
+    : wird.ended
+      ? 'انتهت مدة الخطة 🤲🏻 ابدأ خطة جديدة'
+      : `اليوم ${toArabicNumerals(wird.day)} من ${toArabicNumerals(wird.totalDays)} · صفحة ${toArabicNumerals(wird.fromPage)} إلى ${toArabicNumerals(wird.toPage)}${reached >= wird.toPage ? ' · ✅ تم' : ''}`;
   const openPage = (page: number) => navigation.navigate('SurahReader', { page });
 
   return (
@@ -145,6 +157,25 @@ export default function HomeScreen() {
         >
           <Text style={styles.searchBtnText}>📝  ملاحظاتي على الآيات</Text>
         </Pressable>
+
+        {/* ── ورد الختمة ── */}
+        <View style={styles.readingRow}>
+          <ReadingCard
+            icon="📅"
+            title={wird ? 'ورد اليوم' : 'خطة ختمة'}
+            detail={wirdDetail}
+            onPress={() =>
+              wird && !wird.ended
+                ? openPage(reached >= wird.fromPage && reached < wird.toPage ? reached : wird.fromPage)
+                : navigation.navigate('KhatmahPlan')
+            }
+          />
+        </View>
+        {wird && (
+          <Pressable onPress={() => navigation.navigate('KhatmahPlan')} accessibilityRole="button">
+            <Text style={styles.planLink}>⚙️ تعديل خطة الختمة</Text>
+          </Pressable>
+        )}
 
         {/* ── متابعة القراءة ── */}
         {(lastPage !== null || khatmah !== null) && (
@@ -337,6 +368,13 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
     flexDirection: 'row-reverse',
     paddingHorizontal: SPACING.lg,
     gap: SPACING.sm,
+    marginBottom: SPACING.lg,
+  },
+  planLink: {
+    color: c.gold,
+    fontSize: FONT_SIZE.sm,
+    textAlign: 'center',
+    marginTop: -SPACING.sm,
     marginBottom: SPACING.lg,
   },
   readingCard: {
