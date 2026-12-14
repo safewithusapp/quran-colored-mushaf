@@ -8,7 +8,7 @@ import HomeScreen from '@/screens/HomeScreen';
 import SurahListScreen from '@/screens/SurahListScreen';
 import MushafScreen from '@/screens/MushafScreen';
 import SearchScreen from '@/screens/SearchScreen';
-import { APP_COLORS } from '@/theme/colors';
+import { useTheme } from '@/theme';
 
 export type RootStackParamList = {
   Home: undefined;
@@ -21,10 +21,11 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function AppNavigator() {
+  const { colors } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: APP_COLORS.background },
+        headerStyle: { backgroundColor: colors.background },
         headerTintColor: '#FFFFFF',
         headerBackTitle: 'رجوع',
       }}

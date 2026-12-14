@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
-import { HIGHLIGHT_PALETTE, APP_COLORS } from '@/theme/colors';
+import { HIGHLIGHT_PALETTE, AppColorsType } from '@/theme/colors';
+import { useThemedStyles } from '@/theme';
 
 interface Props {
   onPick: (color: string) => void;
@@ -9,6 +10,7 @@ interface Props {
 
 // 🎨 عجلة الألوان الكاملة — تظهر تحت الآية المختارة
 export default function ColorPickerSheet({ onPick, onClear }: Props) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.container}>
       <View style={styles.row}>
@@ -27,12 +29,12 @@ export default function ColorPickerSheet({ onPick, onClear }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: AppColorsType) => StyleSheet.create({
   container: {
-    backgroundColor: APP_COLORS.backgroundLight,
+    backgroundColor: c.backgroundLight,
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: APP_COLORS.cardBorder,
+    borderTopColor: c.cardBorder,
   },
   row: {
     flexDirection: 'row',
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   clearText: {
-    color: APP_COLORS.textDark,
+    color: c.textDark,
     fontSize: 14,
   },
 });

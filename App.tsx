@@ -14,6 +14,7 @@ import {
 
 import AppNavigator, { RootStackParamList } from '@/navigation/AppNavigator';
 import { FONT_MAP } from '@/theme/fonts';
+import { ThemeProvider } from '@/theme';
 import {
   ensureDailyVerseNotificationScheduled,
   addNotificationTapListener,
@@ -52,10 +53,12 @@ export default function App() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef}>
-      <StatusBar style="light" />
-      <AppNavigator />
-    </NavigationContainer>
+    <ThemeProvider>
+      <NavigationContainer ref={navigationRef}>
+        <StatusBar style="light" />
+        <AppNavigator />
+      </NavigationContainer>
+    </ThemeProvider>
   );
 }
 

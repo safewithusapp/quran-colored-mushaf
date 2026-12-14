@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Platform, StatusBar } from 'react-native';
 import { useTheme } from '@/theme';
+import ThemeToggle from '@/parts/ThemeToggle';
 
 interface Props {
   surahName: string;
@@ -60,6 +61,9 @@ export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bo
       >
         {juzLabel}
       </Text>
+
+      {/* الوضع الليلي 🌙 / ☀️ */}
+      <ThemeToggle style={styles.themeBtn} />
 
       {/* علامة الختمة */}
       {onBookmark && (
@@ -125,8 +129,10 @@ const styles = StyleSheet.create({
   juzLabel: {
     flexShrink: 1,
   },
-  bookmarkBtn: {
+  themeBtn: {
     marginLeft: 'auto',
+  },
+  bookmarkBtn: {
     paddingHorizontal: 4,
   },
   bookmarkIcon: {

@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import DailyVerseModal from '@/parts/DailyVerseModal';
-import { APP_COLORS } from '@/theme/colors';
+import ThemeToggle from '@/parts/ThemeToggle';
+import type { AppColorsType } from '@/theme/colors';
+import { useTheme, useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 import { ALL_CHAPTERS, BASMALA_TEXT, getChapter } from '@/quran/verseService';
 import { QURAN_FONT } from '@/theme/fonts';
@@ -49,6 +51,8 @@ const QUICK_ACCESS_SURAHS: QuickAccessSurah[] = QUICK_ACCESS.map(({ id, emoji })
 // 🏠 الشاشة الرئيسية
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export default function HomeScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const [showDaily, setShowDaily] = useState(true);
   const navigation = useNavigation<any>();
 
@@ -73,7 +77,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={APP_COLORS.background} />
+      <StatusBar barStyle="light-content" backgroundColor={colors.background} />
 
       <ScrollView
         style={styles.scroll}
@@ -82,6 +86,7 @@ export default function HomeScreen() {
       >
         {/* ── رأس الصفحة ── */}
         <View style={styles.header}>
+          <ThemeToggle style={styles.themeToggle} />
           {/* البسملة من نص المصحف المفحوص (الفاتحة ١)، بخط مصحف المدينة: لا تُكتب باليد */}
           <Text style={styles.bismillah}>{BASMALA_TEXT}</Text>
           <Text style={styles.appTitle}>القرآن الكريم</Text>
@@ -175,6 +180,7 @@ export default function HomeScreen() {
 // 📌 مكوّن: بطاقة متابعة القراءة / علامة الختمة
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function ReadingCard({ icon, title, detail, onPress }: { icon: string; title: string; detail: string; onPress: () => void }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       style={({ pressed }: { pressed: boolean }) => [styles.readingCard, pressed && styles.pressed]}
@@ -191,6 +197,7 @@ function ReadingCard({ icon, title, detail, onPress }: { icon: string; title: st
 // 🔢 مكوّن: إحصائية صغيرة
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function StatBadge({ value, label }: { value: string; label: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.statBadge}>
       <Text style={styles.statValue}>{value}</Text>
@@ -210,6 +217,7 @@ function QuickCard({
   surah: QuickAccessSurah;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       style={({ pressed }: { pressed: boolean }) => [styles.quickCard, pressed && styles.quickCardPressed]}
@@ -225,10 +233,10 @@ function QuickCard({
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // 🎨 الأنماط
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-const styles = StyleSheet.create({
+const makeStyles = (c: AppColorsType) => StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: APP_COLORS.background,
+    backgroundColor: c.background,
   },
   scroll: {
     flex: 1,
@@ -244,10 +252,16 @@ const styles = StyleSheet.create({
     paddingBottom: SPACING.xl,
     paddingHorizontal: SPACING.xl,
   },
+  themeToggle: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 56 : 36,
+    left: SPACING.lg,
+    zIndex: 1,
+  },
   bismillah: {
     fontFamily: QURAN_FONT,
     fontSize: FONT_SIZE.lg,
-    color: APP_COLORS.gold,
+    color: c.gold,
     opacity: 0.9,
     marginBottom: SPACING.sm,
     textAlign: 'center',
@@ -256,13 +270,13 @@ const styles = StyleSheet.create({
   appTitle: {
     fontSize: FONT_SIZE.display,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     textAlign: 'center',
     lineHeight: 42,
   },
   appSubtitle: {
     fontSize: FONT_SIZE.lg,
-    color: APP_COLORS.gold,
+    color: c.gold,
     marginTop: SPACING.xs,
     textAlign: 'center',
     opacity: 0.9,
@@ -280,7 +294,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(214,165,74,0.3)',
   },
   searchBtnText: {
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     fontSize: FONT_SIZE.md,
     textAlign: 'right',
   },
@@ -307,12 +321,12 @@ const styles = StyleSheet.create({
   readingTitle: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.gold,
+    color: c.gold,
     textAlign: 'center',
   },
   readingDetail: {
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     opacity: 0.85,
     marginTop: 2,
     textAlign: 'center',
@@ -325,7 +339,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     flex: 2,
-    backgroundColor: APP_COLORS.gold,
+    backgroundColor: c.gold,
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.lg,
     alignItems: 'center',
@@ -342,11 +356,11 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.background,
+    color: c.background,
   },
   primaryBtnSub: {
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.background,
+    color: c.background,
     opacity: 0.7,
     marginTop: 2,
   },
@@ -365,7 +379,7 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     fontSize: FONT_SIZE.sm,
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     fontWeight: FONT_WEIGHT.medium,
   },
   pressed: {
@@ -392,12 +406,12 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: FONT_SIZE.xl,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.gold,
+    color: c.gold,
     lineHeight: 28,
   },
   statLabel: {
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     opacity: 0.6,
     marginTop: 2,
   },
@@ -409,7 +423,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     textAlign: 'right',
     marginBottom: SPACING.md,
     opacity: 0.85,
@@ -430,7 +444,7 @@ const styles = StyleSheet.create({
   },
   quickCardPressed: {
     backgroundColor: 'rgba(214,165,74,0.15)',
-    borderColor: APP_COLORS.gold,
+    borderColor: c.gold,
   },
   quickEmoji: {
     fontSize: 22,
@@ -439,12 +453,12 @@ const styles = StyleSheet.create({
   quickName: {
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     textAlign: 'center',
   },
   quickVerses: {
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.gold,
+    color: c.gold,
     marginTop: 2,
     opacity: 0.8,
   },

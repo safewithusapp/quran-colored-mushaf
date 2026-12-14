@@ -8,7 +8,8 @@ import {
   Share,
 } from 'react-native';
 import { getNextDailyVerse, VerseRecord } from '@/quran/dailyVerse';
-import { APP_COLORS } from '@/theme/colors';
+import type { AppColorsType } from '@/theme/colors';
+import { useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 
 interface Props {
@@ -23,6 +24,7 @@ export default function DailyVerseModal({
   onClose,
   onOpenInMushaf,
 }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const [verse, setVerse] = useState<VerseRecord | null>(null);
 
   const loadNext = useCallback(() => {
@@ -83,21 +85,21 @@ export default function DailyVerseModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: AppColorsType) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: APP_COLORS.overlay,
+    backgroundColor: c.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: SPACING.xl,
   },
   card: {
-    backgroundColor: APP_COLORS.backgroundCard,
+    backgroundColor: c.backgroundCard,
     borderRadius: RADIUS.xl,
     padding: SPACING.xl,
     width: '100%',
     borderWidth: 2,
-    borderColor: APP_COLORS.gold,
+    borderColor: c.gold,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
@@ -108,14 +110,14 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.verse,
     lineHeight: LINE_HEIGHT.verse,
     textAlign: 'center',
-    color: APP_COLORS.textDark,
+    color: c.textDark,
     writingDirection: 'rtl',
     includeFontPadding: false,
   },
   reference: {
     marginTop: SPACING.lg,
     textAlign: 'center',
-    color: APP_COLORS.gold,
+    color: c.gold,
     fontSize: FONT_SIZE.md,
     fontWeight: FONT_WEIGHT.medium,
     lineHeight: LINE_HEIGHT.body,
@@ -130,21 +132,21 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS.md,
-    backgroundColor: APP_COLORS.background,
+    backgroundColor: c.background,
     alignItems: 'center',
   },
   actionText: {
-    color: APP_COLORS.textLight,
+    color: c.textLight,
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.medium,
   },
   closeBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: APP_COLORS.cardBorder,
+    borderColor: c.cardBorder,
   },
   closeText: {
-    color: APP_COLORS.textMedium,
+    color: c.textMedium,
     fontSize: FONT_SIZE.sm,
   },
 });
