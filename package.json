@@ -8,8 +8,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "quran:build": "node scripts/quran/build-text.mjs",
-    "quran:verify": "node scripts/quran/verify-text.mjs"
+    "quran:build": "node scripts/quran/build-text.mjs && node scripts/quran/build-mushaf.mjs",
+    "quran:verify": "node scripts/quran/verify-text.mjs && node scripts/quran/verify-mushaf.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.0",

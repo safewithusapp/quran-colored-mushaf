@@ -86,3 +86,19 @@ export async function addShownVerseIndex(index: number): Promise<void> {
 export async function resetShownVerseIndexes(): Promise<void> {
   await AsyncStorage.setItem(SHOWN_KEY, JSON.stringify([]));
 }
+
+/**
+ * كل ألوان الآيات في المصحف كله، بصيغة "سورة:آية" -> لون.
+ * قارئ صفحات المدينة يعرض أكثر من سورة في الصفحة، فيحتاج الألوان كلها مرة وحدة.
+ */
+export async function getAllHighlights(): Promise<Record<string, string>> {
+  const allKeys = await AsyncStorage.getAllKeys();
+  const matching = allKeys.filter((k) => /^highlight:\d+:\d+$/.test(k));
+  if (matching.length === 0) return {};
+  const pairs = await AsyncStorage.multiGet(matching);
+  const result: Record<string, string> = {};
+  pairs.forEach(([key, value]) => {
+    if (value) result[key.slice(HIGHLIGHT_PREFIX.length)] = value;
+  });
+  return result;
+}

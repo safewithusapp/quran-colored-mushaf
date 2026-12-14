@@ -1,0 +1,111 @@
+/**
+ * 📖 MushafScreen — شاشة قراءة المصحف: صفحات مصحف المدينة الحقيقية (٦٠٤ صفحة)
+ *
+ *  [‹]  البقرة  │  الجزء الأول
+ *  ┌───────────────────────────┐
+ *  │   صفحة المصحف كما هي في    │  ← سحب يمين/يسار بين الصفحات
+ *  │   المطبوع، سطرًا بسطر       │  ← اضغط على آية: «لوّن الآية 🎨»
+ *  └───────────────────────────┘
+ *               ٢
+ *
+ * النص والخط وتقسيم الصفحات كلها مضمّنة في التطبيق (بدون إنترنت)، من مصدر واحد مفحوص.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, StatusBar } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import MushafView from '@/quran/mushaf/MushafView';
+import { getChapter } from '@/quran/verseService';
+import { TOTAL_PAGES, clampPage, getPageForVerse, getSurahForPage, getJuzForPage } from '@/quran/pageService';
+import ColorPickerSheet from '@/parts/ColorPickerSheet';
+import ReaderHeader from '@/parts/ReaderHeader';
+import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
+import { useTheme } from '@/theme';
+import type { RootStackParamList } from '@/navigation/AppNavigator';
+
+type NavProp = NativeStackNavigationProp<RootStackParamList>;
+type ReaderRoute = RouteProp<RootStackParamList, 'SurahReader'>;
+
+/** صفحة البداية: رقم صفحة صريح، أو صفحة الآية/السورة المطلوبة */
+export function startPage(params?: RootStackParamList['SurahReader']): number {
+  if (params?.page) return clampPage(params.page);
+  if (params?.surahId) return getPageForVerse(params.surahId, params.scrollToVerse ?? 1);
+  return 1;
+}
+
+export default function MushafScreen() {
+  const navigation = useNavigation<NavProp>();
+  const route = useRoute<ReaderRoute>();
+  const { colors } = useTheme();
+
+  const initialPage = useMemo(() => startPage(route.params), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [page, setPage] = useState(initialPage);
+  const [highlights, setHighlights] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<{ sura: number; aya: number } | null>(null);
+
+  useEffect(() => {
+    loadAllHighlights().then(setHighlights);
+  }, []);
+
+  const readerTheme = useMemo(
+    () => ({
+      paper: colors.backgroundLight,
+      ink: colors.textVerse,
+      background: colors.backgroundCard,
+      muted: colors.textMuted,
+    }),
+    [colors],
+  );
+
+  const handlePick = useCallback(
+    async (color: string) => {
+      if (!selected) return;
+      await saveHighlight(selected.sura, selected.aya, color);
+      setHighlights(await loadAllHighlights());
+      setSelected(null);
+    },
+    [selected],
+  );
+
+  const handleClear = useCallback(async () => {
+    if (!selected) return;
+    await clearHighlight(selected.sura, selected.aya);
+    setHighlights(await loadAllHighlights());
+    setSelected(null);
+  }, [selected]);
+
+  const surahName = getChapter(getSurahForPage(page))?.name ?? '';
+
+  return (
+    <View style={[styles.root, { backgroundColor: colors.backgroundCard }]}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.backgroundCard} translucent={false} />
+
+      <ReaderHeader surahName={surahName} juzNumber={getJuzForPage(page)} onBack={() => navigation.goBack()} />
+
+      <MushafView
+        initialPage={initialPage}
+        totalPages={TOTAL_PAGES}
+        theme={readerTheme}
+        colors={highlights}
+        onPageChange={setPage}
+        onColorRequest={(sura, aya) => setSelected({ sura, aya })}
+      />
+
+      {selected !== null && (
+        <View style={{ backgroundColor: colors.backgroundLight }}>
+          <Pressable onPress={() => setSelected(null)} hitSlop={10} style={styles.cancel}>
+            <Text style={{ color: colors.textMedium }}>إلغاء ✕</Text>
+          </Pressable>
+          <ColorPickerSheet onPick={handlePick} onClear={handleClear} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  cancel: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingTop: 10 },
+});
