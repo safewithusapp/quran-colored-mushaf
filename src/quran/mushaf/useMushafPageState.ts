@@ -1,5 +1,5 @@
 import { useMemo, useState, useCallback } from 'react';
-import { hostPage, AyaAction, HostPageConfig } from '@/mushaf/hostPage';
+import { hostPage, AyaAction, HostPageConfig } from '@/quran/mushaf/hostPage';
 
 export const COLOR_ACTION_ID = 'colorize';
 

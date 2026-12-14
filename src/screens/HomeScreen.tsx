@@ -9,10 +9,38 @@ import {
   Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import DailyVerseModal from '@/components/modals/DailyVerseModal';
+import DailyVerseModal from '@/parts/DailyVerseModal';
 import { APP_COLORS } from '@/theme/colors';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
-import { QUICK_ACCESS_SURAHS, MOCK_STATS, QuickAccessSurah } from '@/data/mockData';
+import { ALL_CHAPTERS, getChapter } from '@/quran/verseService';
+
+// 📊 أرقام المصحف: السور من الفهرس، والأجزاء والصفحات ثابتة في مصحف المدينة
+const TOTAL_JUZ = 30;
+const TOTAL_PAGES = 604;
+
+// ⭐ سور الوصول السريع: نختار الرقم والإيموجي فقط، والاسم وعدد الآيات من الفهرس
+const QUICK_ACCESS: { id: number; emoji: string }[] = [
+  { id: 1,   emoji: '🌟' },
+  { id: 2,   emoji: '📖' },
+  { id: 18,  emoji: '🏔️' },
+  { id: 36,  emoji: '💚' },
+  { id: 55,  emoji: '✨' },
+  { id: 67,  emoji: '👑' },
+  { id: 112, emoji: '☝️' },
+  { id: 114, emoji: '🤲' },
+];
+
+interface QuickAccessSurah {
+  id:          number;
+  name:        string;
+  totalVerses: number;
+  emoji:       string;
+}
+
+const QUICK_ACCESS_SURAHS: QuickAccessSurah[] = QUICK_ACCESS.map(({ id, emoji }) => {
+  const ch = getChapter(id)!;
+  return { id, name: ch.name, totalVerses: ch.total_verses, emoji };
+});
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // 🏠 الشاشة الرئيسية
@@ -67,10 +95,10 @@ export default function HomeScreen() {
 
         {/* ── إحصائيات سريعة ── */}
         <View style={styles.statsRow}>
-          <StatBadge label="سورة"  value={String(MOCK_STATS.totalSurahs)} />
+          <StatBadge label="سورة"  value={String(ALL_CHAPTERS.length)} />
           <StatBadge label="آية"   value="٦٢٣٦" />
-          <StatBadge label="جزء"   value={String(MOCK_STATS.totalJuz)} />
-          <StatBadge label="صفحة"  value={String(MOCK_STATS.totalPages)} />
+          <StatBadge label="جزء"   value={String(TOTAL_JUZ)} />
+          <StatBadge label="صفحة"  value={String(TOTAL_PAGES)} />
         </View>
 
         {/* ── الوصول السريع ── */}

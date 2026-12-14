@@ -1,22 +1,22 @@
 /**
- * 🖌️ fonts — خط المصحف العثماني الرسمي
+ * 🖌️ fonts — خط المصحف
  *
- * الخط: KFGQPC Uthmanic Script HAFS
- * المصدر: مجمّع الملك فهد لطباعة المصحف الشريف 🕌
- * موقّع رقمياً ومجاني للاستخدام
+ * الخط: QMH New Madina — من مكتبة quran-madina-html (طارق الديب، رخصة «وقف» العامة 2.0)
+ * لماذا هذا الخط؟ لأنه مصمم لنفس النص الذي نعرضه (src/quran/data/quran-text.json)،
+ * فكل علامة ضبط ووقف تظهر صحيحة. الخط السابق كان مصممًا لنص آخر فظهرت بعض العلامات خطأ.
+ * الملف madina-qmh.ttf هو نفس ملف woff2 الأصلي محوّلًا لصيغة ttf فقط، وبصمته يفحصها
+ * scripts/quran/verify-text.mjs في كل تحديث.
  *
- * ✨ ميزة سحرية في هذا الخط:
- * لما تكتب رمز ۝ (U+06DD) وبعده رقم بالعربي
- * الخط يرسمه تلقائياً داخل دائرة مزخرفة مثل المصحف المطبوع بالضبط!
+ * ✨ لما تكتب رمز ۝ (U+06DD) وبعده رقم بالعربي، الخط يرسمه داخل دائرة مزخرفة
  * مثال:  ۝١  →  ۝ بداخلها ١
  */
 
 /** اسم الخط كما يُستخدم في fontFamily */
-export const QURAN_FONT = 'UthmanicHafs';
+export const QURAN_FONT = 'QMHNewMadina';
 
 /** خريطة الخطوط لتحميلها في App.tsx عبر expo-font */
 export const FONT_MAP = {
-  [QURAN_FONT]: require('../../assets/fonts/UthmanicHafs.otf'),
+  [QURAN_FONT]: require('../../assets/fonts/madina-qmh.ttf'),
 };
 
 // ═══════════════════════════════

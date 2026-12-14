@@ -17,7 +17,7 @@ import { FONT_MAP } from '@/theme/fonts';
 import {
   ensureDailyVerseNotificationScheduled,
   addNotificationTapListener,
-} from '@/utils/notifications';
+} from '@/quran/notifications';
 
 const navigationRef = createNavigationContainerRef<RootStackParamList>();
 

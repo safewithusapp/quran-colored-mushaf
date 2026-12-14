@@ -16,15 +16,8 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Verify Quran data integrity (6236 verses)
-        run: |
-          node -e "
-          const all = require('./src/data/all-verses.json');
-          const chapters = require('./src/data/chapters.json');
-          if (all.length !== 6236) { console.error('Verse count mismatch:', all.length); process.exit(1); }
-          if (chapters.length !== 114) { console.error('Surah count mismatch:', chapters.length); process.exit(1); }
-          console.log('Quran data OK:', all.length, 'verses,', chapters.length, 'surahs');
-          "
+      - name: Verify Quran text accuracy (every verse vs. pinned source + Tanzil cross-check)
+        run: npm run quran:verify
       - name: TypeScript check
         run: npx tsc --noEmit
       - name: Web export (proves the app actually builds for a browser preview)

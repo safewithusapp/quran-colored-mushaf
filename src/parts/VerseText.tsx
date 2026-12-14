@@ -7,7 +7,7 @@
  *   ٱلَّذِينَ يُؤۡمِنُونَ بِٱلۡغَيۡبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ ۝٣
  * ═══════════════════════════════════════════════════
  *
- * 🖌️ الخط: KFGQPC Uthmanic Script HAFS (مجمّع الملك فهد)
+ * 🖌️ الخط: QMH New Madina (من مكتبة quran-madina-html، نفس مصدر النص)
  * 🔮 رقم الآية: رمز ۝ + الرقم → الخط يرسمه داخل دائرة مزخرفة
  * 🎨 التظليل: الضغط على أي آية يفتح لوحة الألوان
  */
@@ -15,7 +15,7 @@ import React, { useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
 import { QURAN_FONT, MUSHAF_TEXT, ayahMark } from '@/theme/fonts';
-import type { VerseRecord } from '@/services/verseService';
+import type { VerseRecord } from '@/quran/verseService';
 
 // ═══════════════════════════════
 // الأنواع

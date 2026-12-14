@@ -2,8 +2,8 @@
  * 📖 verseService — كل ما يخص بيانات الآيات والسور
  * الشاشات تستدعي هذه الخدمة، ما تتعامل مباشرة مع الملفات
  */
-import allVerses from '@/data/all-verses.json';
-import chapters from '@/data/chapters.json';
+import allVerses from '@/quran/data/quran-text.json';
+import chapters from '@/quran/data/chapters.json';
 
 export interface VerseRecord {
   s: number; // رقم السورة
@@ -24,6 +24,9 @@ export interface Chapter {
 export const ALL_VERSES = allVerses as VerseRecord[];
 export const ALL_CHAPTERS = chapters as Chapter[];
 export const TOTAL_VERSES = ALL_VERSES.length; // 6236
+
+/** البسملة كما هي في المصدر (الآية الأولى من الفاتحة) — لا تُكتب يدويًا */
+export const BASMALA_TEXT = ALL_VERSES[0].t;
 
 /** اجلب بيانات سورة بالرقم */
 export function getChapter(surahId: number): Chapter | undefined {

@@ -1,9 +1,9 @@
-import allVerses from '@/data/all-verses.json';
+import allVerses from '@/quran/data/quran-text.json';
 import {
   addShownVerseIndex,
   getShownVerseIndexes,
   resetShownVerseIndexes,
-} from './storage';
+} from '@/store/storage';
 
 export interface VerseRecord {
   s: number; // رقم السورة
