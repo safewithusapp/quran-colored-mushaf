@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -8,11 +8,13 @@ import {
   StatusBar,
   Platform,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import DailyVerseModal from '@/parts/DailyVerseModal';
 import { APP_COLORS } from '@/theme/colors';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 import { ALL_CHAPTERS, getChapter } from '@/quran/verseService';
+import { getSurahForPage } from '@/quran/pageService';
+import { getLastPage, getKhatmah, khatmahPercent, KhatmahMark } from '@/store/readingService';
 
 // 📊 أرقام المصحف: السور من الفهرس، والأجزاء والصفحات ثابتة في مصحف المدينة
 const TOTAL_JUZ = 30;
@@ -57,6 +59,17 @@ export default function HomeScreen() {
     navigation.navigate('SurahReader', { surahId });
   };
 
+  // 📌 آخر قراءة وعلامة الختمة: تتحدث كل ما رجعنا للشاشة الرئيسية
+  const [lastPage, setLastPageState] = useState<number | null>(null);
+  const [khatmah, setKhatmahState] = useState<KhatmahMark | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      getLastPage().then(setLastPageState);
+      getKhatmah().then(setKhatmahState);
+    }, []),
+  );
+  const openPage = (page: number) => navigation.navigate('SurahReader', { page });
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor={APP_COLORS.background} />
@@ -93,6 +106,28 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {/* ── متابعة القراءة ── */}
+        {(lastPage !== null || khatmah !== null) && (
+          <View style={styles.readingRow}>
+            {lastPage !== null && (
+              <ReadingCard
+                icon="📌"
+                title="تابع القراءة"
+                detail={`${getChapter(getSurahForPage(lastPage))?.name ?? ''} · صفحة ${lastPage}`}
+                onPress={() => openPage(lastPage)}
+              />
+            )}
+            {khatmah !== null && (
+              <ReadingCard
+                icon="🔖"
+                title="علامة الختمة"
+                detail={`صفحة ${khatmah.page} · ${khatmahPercent(khatmah.page)}٪ من الختمة`}
+                onPress={() => openPage(khatmah.page)}
+              />
+            )}
+          </View>
+        )}
+
         {/* ── إحصائيات سريعة ── */}
         <View style={styles.statsRow}>
           <StatBadge label="سورة"  value={String(ALL_CHAPTERS.length)} />
@@ -123,6 +158,22 @@ export default function HomeScreen() {
         onOpenInMushaf={openInMushaf}
       />
     </View>
+  );
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 📌 مكوّن: بطاقة متابعة القراءة / علامة الختمة
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function ReadingCard({ icon, title, detail, onPress }: { icon: string; title: string; detail: string; onPress: () => void }) {
+  return (
+    <Pressable
+      style={({ pressed }: { pressed: boolean }) => [styles.readingCard, pressed && styles.pressed]}
+      onPress={onPress}
+    >
+      <Text style={styles.readingIcon}>{icon}</Text>
+      <Text style={styles.readingTitle}>{title}</Text>
+      <Text style={styles.readingDetail}>{detail}</Text>
+    </Pressable>
   );
 }
 
@@ -207,6 +258,39 @@ const styles = StyleSheet.create({
   },
 
   // ── الأزرار الرئيسية ──
+  readingRow: {
+    flexDirection: 'row-reverse',
+    paddingHorizontal: SPACING.lg,
+    gap: SPACING.sm,
+    marginBottom: SPACING.lg,
+  },
+  readingCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: RADIUS.lg,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.sm,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(214,165,74,0.3)',
+  },
+  readingIcon: {
+    fontSize: 22,
+    marginBottom: SPACING.xs,
+  },
+  readingTitle: {
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: APP_COLORS.gold,
+    textAlign: 'center',
+  },
+  readingDetail: {
+    fontSize: FONT_SIZE.xs,
+    color: APP_COLORS.textLight,
+    opacity: 0.85,
+    marginTop: 2,
+    textAlign: 'center',
+  },
   mainActions: {
     flexDirection: 'row-reverse',
     paddingHorizontal: SPACING.lg,
