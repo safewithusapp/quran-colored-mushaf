@@ -8,12 +8,14 @@ import HomeScreen from '@/screens/HomeScreen';
 import SurahListScreen from '@/screens/SurahListScreen';
 import MushafScreen from '@/screens/MushafScreen';
 import SearchScreen from '@/screens/SearchScreen';
+import SettingsScreen from '@/screens/SettingsScreen';
 import { useTheme } from '@/theme';
 
 export type RootStackParamList = {
   Home: undefined;
   SurahList: undefined;
   Search: undefined;
+  Settings: undefined;
   /** قارئ المصحف: يفتح على صفحة، أو على صفحة سورة/آية */
   SurahReader: { surahId?: number; scrollToVerse?: number; page?: number };
 };
@@ -44,6 +46,11 @@ export default function AppNavigator() {
         name="Search"
         component={SearchScreen}
         options={{ title: 'البحث في القرآن' }}
+      />
+      <Stack.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{ title: 'الإعدادات' }}
       />
       <Stack.Screen
         name="SurahReader"

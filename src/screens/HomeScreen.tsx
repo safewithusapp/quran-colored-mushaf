@@ -87,6 +87,15 @@ export default function HomeScreen() {
         {/* ── رأس الصفحة ── */}
         <View style={styles.header}>
           <ThemeToggle style={styles.themeToggle} />
+          <Pressable
+            onPress={() => navigation.navigate('Settings')}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="الإعدادات"
+            style={({ pressed }: { pressed: boolean }) => [styles.settingsBtn, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.settingsIcon}>⚙️</Text>
+          </Pressable>
           {/* البسملة من نص المصحف المفحوص (الفاتحة ١)، بخط مصحف المدينة: لا تُكتب باليد */}
           <Text style={styles.bismillah}>{BASMALA_TEXT}</Text>
           <Text style={styles.appTitle}>القرآن الكريم</Text>
@@ -257,6 +266,16 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
     top: Platform.OS === 'ios' ? 56 : 36,
     left: SPACING.lg,
     zIndex: 1,
+  },
+  settingsBtn: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 56 : 36,
+    right: SPACING.lg,
+    zIndex: 1,
+    paddingHorizontal: 4,
+  },
+  settingsIcon: {
+    fontSize: 22,
   },
   bismillah: {
     fontFamily: QURAN_FONT,
