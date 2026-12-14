@@ -1,5 +1,7 @@
 /**
- * 🎨 HighlightsScreen — «آياتي الملوّنة»
+ * 🎨 HighlightsScreen — «آياتي»: تبويبين
+ *   🎨 الملوّنة  → كل الآيات الملوّنة مع تصفية حسب اللون
+ *   📝 ملاحظاتي → كل الملاحظات المكتوبة على الآيات
  *
  *  [الكل] [🟡] [🟢] [🔵] ...     ← تصفية حسب اللون (الألوان المستخدمة فقط)
  *  ┃ البقرة · آية ٢٥٥ · صفحة ٤٢
@@ -9,10 +11,12 @@
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, FlatList, Pressable, StyleSheet, ListRenderItemInfo } from 'react-native';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { loadAllHighlights, buildHighlightList, HighlightItem } from '@/store/highlightService';
+import { getAllNotes, VerseNote } from '@/store/notesService';
 import { getChapter, getVerse } from '@/quran/verseService';
 import { getPageForVerse } from '@/quran/pageService';
 import { QURAN_FONT, toArabicNumerals } from '@/theme/fonts';
@@ -22,20 +26,30 @@ import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
+type Tab = 'colors' | 'notes';
 const isValidVerse = (s: number, v: number) => getVerse(s, v) !== undefined;
 
 export default function HighlightsScreen() {
   const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<NavProp>();
+  const route = useRoute<RouteProp<RootStackParamList, 'Highlights'>>();
+  const [tab, setTab] = useState<Tab>(route.params?.tab ?? 'colors');
   const [items, setItems] = useState<HighlightItem[] | null>(null);
+  const [notes, setNotes] = useState<VerseNote[] | null>(null);
   const [filter, setFilter] = useState<string | null>(null);
 
-  // تتحدث كل ما رجعنا للشاشة (لو لوّن أو مسح لون في المصحف)
+  // تتحدث كل ما رجعنا للشاشة (لو لوّن أو كتب ملاحظة في المصحف)
   useFocusEffect(
     useCallback(() => {
       loadAllHighlights().then((map) => setItems(buildHighlightList(map, isValidVerse)));
+      getAllNotes().then((all) => setNotes(all.filter((n) => isValidVerse(n.surahId, n.verse))));
     }, []),
   );
+
+  const openVerse = (surahId: number, verse: number) =>
+    navigation.navigate('SurahReader', { surahId, scrollToVerse: verse });
+  const metaLine = (surahId: number, verse: number) =>
+    `${getChapter(surahId)?.name ?? ''} · آية ${toArabicNumerals(verse)} · صفحة ${toArabicNumerals(getPageForVerse(surahId, verse))}`;
 
   // الألوان المستخدمة فعلًا، بنفس ترتيب لوحة الألوان
   const usedColors = useMemo(() => {
@@ -55,14 +69,11 @@ export default function HighlightsScreen() {
     return (
       <Pressable
         style={({ pressed }: { pressed: boolean }) => [styles.row, pressed && styles.rowPressed]}
-        onPress={() => navigation.navigate('SurahReader', { surahId: item.surahId, scrollToVerse: item.verse })}
+        onPress={() => openVerse(item.surahId, item.verse)}
       >
         <View style={[styles.swatchBar, { backgroundColor: item.color }]} />
         <View style={styles.rowBody}>
-          <Text style={styles.meta}>
-            {getChapter(item.surahId)?.name} · آية {toArabicNumerals(item.verse)} · صفحة{' '}
-            {toArabicNumerals(getPageForVerse(item.surahId, item.verse))}
-          </Text>
+          <Text style={styles.meta}>{metaLine(item.surahId, item.verse)}</Text>
           <Text style={styles.verse} numberOfLines={3}>
             {verse?.t}
           </Text>
@@ -71,20 +82,55 @@ export default function HighlightsScreen() {
     );
   };
 
-  if (items === null) return <View style={styles.container} />;
+  const renderNote = ({ item }: ListRenderItemInfo<VerseNote>) => (
+    <Pressable
+      style={({ pressed }: { pressed: boolean }) => [styles.row, pressed && styles.rowPressed]}
+      onPress={() => openVerse(item.surahId, item.verse)}
+    >
+      <View style={styles.rowBody}>
+        <Text style={styles.meta}>{metaLine(item.surahId, item.verse)}</Text>
+        <Text style={styles.verse} numberOfLines={2}>
+          {getVerse(item.surahId, item.verse)?.t}
+        </Text>
+        <Text style={styles.noteText} numberOfLines={4}>📝 {item.text}</Text>
+      </View>
+    </Pressable>
+  );
+
+  const tabs = (
+    <View style={styles.tabs}>
+      <TabButton label={`🎨 الملوّنة (${toArabicNumerals(items?.length ?? 0)})`} active={tab === 'colors'} onPress={() => setTab('colors')} />
+      <TabButton label={`📝 ملاحظاتي (${toArabicNumerals(notes?.length ?? 0)})`} active={tab === 'notes'} onPress={() => setTab('notes')} />
+    </View>
+  );
+
+  if (items === null || notes === null) return <View style={styles.container} />;
+
+  if (tab === 'notes') {
+    return (
+      <View style={styles.container}>
+        {tabs}
+        {notes.length === 0 ? (
+          <Empty icon="📝" title="ما كتبت أي ملاحظة بعد" text="افتح المصحف، اضغط على أي آية، ثم «ملاحظة 📝»، وتلقاها هنا." />
+        ) : (
+          <FlatList data={notes} keyExtractor={(x) => `${x.surahId}:${x.verse}`} renderItem={renderNote} initialNumToRender={15} />
+        )}
+      </View>
+    );
+  }
 
   if (items.length === 0) {
     return (
-      <View style={[styles.container, styles.empty]}>
-        <Text style={styles.emptyIcon}>🎨</Text>
-        <Text style={styles.emptyTitle}>ما لوّنت أي آية بعد</Text>
-        <Text style={styles.emptyText}>افتح المصحف، اضغط على أي آية، ثم «لوّن الآية 🎨»، وتلقاها هنا.</Text>
+      <View style={styles.container}>
+        {tabs}
+        <Empty icon="🎨" title="ما لوّنت أي آية بعد" text="افتح المصحف، اضغط على أي آية، ثم «لوّن الآية 🎨»، وتلقاها هنا." />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
+      {tabs}
       <View style={styles.chips}>
         <Pressable onPress={() => setFilter(null)} style={[styles.chip, !filter && styles.chipActive]}>
           <Text style={styles.chipText}>الكل ({toArabicNumerals(items.length)})</Text>
@@ -109,7 +155,33 @@ export default function HighlightsScreen() {
   );
 }
 
+function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <Pressable onPress={onPress} style={[styles.tab, active && styles.tabActive]} accessibilityState={{ selected: active }}>
+      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyIcon}>{icon}</Text>
+      <Text style={styles.emptyTitle}>{title}</Text>
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
+  );
+}
+
 const makeStyles = (c: AppColorsType) => StyleSheet.create({
+  tabs: { flexDirection: 'row-reverse', padding: SPACING.sm, gap: SPACING.sm, backgroundColor: c.backgroundCard },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: SPACING.sm, borderRadius: RADIUS.md },
+  tabActive: { backgroundColor: c.selected },
+  tabText: { fontSize: FONT_SIZE.sm, color: c.textMedium },
+  tabTextActive: { color: c.textDark, fontWeight: FONT_WEIGHT.bold },
+  noteText: { fontSize: FONT_SIZE.md, color: c.textDark, textAlign: 'right', marginTop: SPACING.sm, lineHeight: 24 },
   container: { flex: 1, backgroundColor: c.backgroundLight },
   chips: {
     flexDirection: 'row-reverse',
@@ -150,7 +222,7 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
     writingDirection: 'rtl',
     marginTop: SPACING.xs,
   },
-  empty: { alignItems: 'center', justifyContent: 'center', padding: SPACING.xl },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl },
   emptyIcon: { fontSize: 44, marginBottom: SPACING.md },
   emptyTitle: { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold, color: c.textDark, marginBottom: SPACING.sm },
   emptyText: { fontSize: FONT_SIZE.md, color: c.textMedium, textAlign: 'center', lineHeight: 26 },

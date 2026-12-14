@@ -12,6 +12,9 @@ export interface MushafViewProps {
   goToPage?: number;
   onPageChange?: (page: number) => void;
   onColorRequest?: (sura: number, aya: number) => void;
+  /** الآيات اللي عليها ملاحظة ("سورة:آية") */
+  notes?: string[];
+  onNoteRequest?: (sura: number, aya: number) => void;
 }
 
 /**
@@ -20,11 +23,11 @@ export interface MushafViewProps {
  * send(): ترسل أمرًا للصفحة (تنتظر لين تجهز الصفحة).
  */
 export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) => void) {
-  const { initialPage, totalPages, theme, colors, goToPage, onPageChange, onColorRequest } = props;
+  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest } = props;
 
   // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الوضع الليلي أو الصفحة يوصل برسالة، بدون إعادة تحميل
   const html = useMemo(
-    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨' }),
+    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨', noteActionTitle: 'ملاحظة 📝' }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
@@ -41,10 +44,11 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
 
   useEffect(() => { send({ kind: 'colors', value: colors }); }, [colors, send]);
   useEffect(() => { send({ kind: 'theme', value: theme }); }, [theme, send]);
+  useEffect(() => { send({ kind: 'notes', value: notes ?? [] }); }, [notes, send]);
   useEffect(() => { if (goToPage) send({ kind: 'goto', value: goToPage }); }, [goToPage, send]);
 
-  const handlers = useRef({ onPageChange, onColorRequest });
-  handlers.current = { onPageChange, onColorRequest };
+  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest });
+  handlers.current = { onPageChange, onColorRequest, onNoteRequest };
 
   const handleRaw = useCallback((raw: unknown) => {
     const event: ReaderEvent | null = parseReaderEvent(raw);
@@ -58,6 +62,8 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
       handlers.current.onPageChange?.(event.value);
     } else if (event.kind === 'color') {
       handlers.current.onColorRequest?.(event.value.sura, event.value.aya);
+    } else if (event.kind === 'note') {
+      handlers.current.onNoteRequest?.(event.value.sura, event.value.aya);
     } else if (event.kind === 'error' && __DEV__) {
       console.warn('[mushaf]', event.value);
     }
