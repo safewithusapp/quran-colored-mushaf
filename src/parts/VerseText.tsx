@@ -15,7 +15,7 @@ import React, { useCallback } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
 import { QURAN_FONT, MUSHAF_TEXT, ayahMark } from '@/theme/fonts';
-import type { VerseRecord } from '@/services/verseService';
+import type { VerseRecord } from '@/quran/verseService';
 
 // ═══════════════════════════════
 // الأنواع

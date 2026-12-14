@@ -7,7 +7,7 @@ import {
   Pressable,
   Share,
 } from 'react-native';
-import { getNextDailyVerse, VerseRecord } from '@/utils/dailyVerse';
+import { getNextDailyVerse, VerseRecord } from '@/quran/dailyVerse';
 import { APP_COLORS } from '@/theme/colors';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 

@@ -2,8 +2,8 @@
  * 📖 verseService — كل ما يخص بيانات الآيات والسور
  * الشاشات تستدعي هذه الخدمة، ما تتعامل مباشرة مع الملفات
  */
-import allVerses from '@/data/quran-text.json';
-import chapters from '@/data/chapters.json';
+import allVerses from '@/quran/data/quran-text.json';
+import chapters from '@/quran/data/chapters.json';
 
 export interface VerseRecord {
   s: number; // رقم السورة

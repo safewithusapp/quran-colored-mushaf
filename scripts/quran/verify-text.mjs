@@ -8,9 +8,9 @@ const read = (p) => readFileSync(new URL(p, ROOT));
 const errors = [];
 const fail = (msg) => errors.push(msg);
 
-const raw = read('src/data/quran-text.json').toString('utf8');
+const raw = read('src/quran/data/quran-text.json').toString('utf8');
 const verses = JSON.parse(raw);
-const chapters = JSON.parse(read('src/data/chapters.json'));
+const chapters = JSON.parse(read('src/quran/data/chapters.json'));
 
 // ١) بصمة الملف كاملًا: أي تعديل ولو حرف واحد يغيّرها
 const expectedFileHash = read('scripts/quran/quran-text.sha256').toString().trim();

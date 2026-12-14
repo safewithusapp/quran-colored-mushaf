@@ -9,7 +9,7 @@ import {
   ListRenderItemInfo,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import chapters from '@/data/chapters.json';
+import chapters from '@/quran/data/chapters.json';
 import { APP_COLORS } from '@/theme/colors';
 import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
 

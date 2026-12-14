@@ -15,7 +15,7 @@
  * ───────────────────────────────────────────────
  *  [› السابقة]   1/14   [التالية ‹]
  *
- * المصدر:  src/data/quran-text.json (6236 آية حقيقية)
+ * المصدر:  src/quran/data/quran-text.json (6236 آية حقيقية)
  * التنقل:  FlatList أفقي، 15 آية / صفحة
  * التظليل: Pressable على كل آية → ColorPickerSheet
  * 🚫      بدون WebView أو مشغّل صوت في هذه المرحلة
@@ -34,20 +34,18 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { getChapter, getChapterVerses } from '@/services/verseService';
-import type { VerseRecord } from '@/services/verseService';
-import ColorPickerSheet from '@/components/common/ColorPickerSheet';
-import {
-  ReaderHeader,
-  PageFooter,
-  SurahTitleFrame,
-  PageNavigator,
-  VerseText,
-  Basmala,
-} from '@/components/reader';
-import type { HighlightColors } from '@/components/reader';
-import { loadSurahHighlights, saveHighlight, clearHighlight } from '@/services/highlightService';
-import { getPrimaryJuzForSurah } from '@/services/juzService';
+import { getChapter, getChapterVerses } from '@/quran/verseService';
+import type { VerseRecord } from '@/quran/verseService';
+import ColorPickerSheet from '@/parts/ColorPickerSheet';
+import ReaderHeader from '@/parts/ReaderHeader';
+import PageFooter from '@/parts/PageFooter';
+import SurahTitleFrame from '@/parts/SurahTitleFrame';
+import PageNavigator from '@/parts/PageNavigator';
+import VerseText from '@/parts/VerseText';
+import type { HighlightColors } from '@/parts/VerseText';
+import Basmala from '@/parts/Basmala';
+import { loadSurahHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
+import { getPrimaryJuzForSurah } from '@/quran/juzService';
 import { useTheme } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 

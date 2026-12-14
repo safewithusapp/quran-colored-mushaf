@@ -7,7 +7,7 @@ import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
 import { QURAN_FONT } from '@/theme/fonts';
-import { BASMALA_TEXT } from '@/services/verseService';
+import { BASMALA_TEXT } from '@/quran/verseService';
 
 interface Props {
   surahId: number;

@@ -6,7 +6,7 @@ import {
   getVerseHighlight,
   setVerseHighlight,
   getAllHighlightsForSurahAsMap,
-} from '@/utils/storage';
+} from '@/store/storage';
 
 export type HighlightMap = Record<string, string>;
 
