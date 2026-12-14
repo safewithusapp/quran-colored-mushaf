@@ -3,7 +3,7 @@
  *
  *  المظهر        → تلقائي (حسب الجوال) / فاتح / ليلي
  *  المصادر       → من وين جا نص القرآن والخط والصفحات، وتراخيصها (نفس CREDITS.md)
- *  عن التطبيق    → الاسم والإصدار، وإنه صدقة جارية
+ *  عن التطبيق    → الاسم والإصدار، و«مجاني»
  */
 import React from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Linking } from 'react-native';
@@ -98,8 +98,7 @@ export default function SettingsScreen() {
       <View style={styles.card}>
         <Text style={styles.aboutName}>{appConfig.expo.name}</Text>
         <Text style={styles.aboutLine}>الإصدار {appConfig.expo.version}</Text>
-        <Text style={styles.aboutLine}>صدقة جارية: مجاني، بلا إعلانات، بلا اشتراكات.</Text>
-        <Text style={styles.aboutLine}>كل ما تحفظه (الألوان، آخر قراءة، الختمة) يبقى في جوالك فقط.</Text>
+        <Text style={styles.aboutLine}>مجاني</Text>
       </View>
     </ScrollView>
   );
