@@ -106,6 +106,14 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
+        {/* ── البحث في القرآن ── */}
+        <Pressable
+          style={({ pressed }: { pressed: boolean }) => [styles.searchBtn, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('Search')}
+        >
+          <Text style={styles.searchBtnText}>🔍  ابحث في آيات القرآن</Text>
+        </Pressable>
+
         {/* ── متابعة القراءة ── */}
         {(lastPage !== null || khatmah !== null) && (
           <View style={styles.readingRow}>
@@ -258,6 +266,21 @@ const styles = StyleSheet.create({
   },
 
   // ── الأزرار الرئيسية ──
+  searchBtn: {
+    marginHorizontal: SPACING.lg,
+    marginBottom: SPACING.lg,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADIUS.lg,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(214,165,74,0.3)',
+  },
+  searchBtnText: {
+    color: APP_COLORS.textLight,
+    fontSize: FONT_SIZE.md,
+    textAlign: 'right',
+  },
   readingRow: {
     flexDirection: 'row-reverse',
     paddingHorizontal: SPACING.lg,
