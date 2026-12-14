@@ -10,6 +10,7 @@ import MushafScreen from '@/screens/MushafScreen';
 import SearchScreen from '@/screens/SearchScreen';
 import SettingsScreen from '@/screens/SettingsScreen';
 import HighlightsScreen from '@/screens/HighlightsScreen';
+import KhatmahPlanScreen from '@/screens/KhatmahPlanScreen';
 import { useTheme } from '@/theme';
 
 export type RootStackParamList = {
@@ -19,6 +20,7 @@ export type RootStackParamList = {
   Settings: undefined;
   /** آياتي: تبويب الملوّنة أو الملاحظات */
   Highlights: { tab?: 'colors' | 'notes' } | undefined;
+  KhatmahPlan: undefined;
   /** قارئ المصحف: يفتح على صفحة، أو على صفحة سورة/آية */
   SurahReader: { surahId?: number; scrollToVerse?: number; page?: number };
 };
@@ -54,6 +56,11 @@ export default function AppNavigator() {
         name="Highlights"
         component={HighlightsScreen}
         options={{ title: 'آياتي' }}
+      />
+      <Stack.Screen
+        name="KhatmahPlan"
+        component={KhatmahPlanScreen}
+        options={{ title: 'خطة الختمة' }}
       />
       <Stack.Screen
         name="Settings"
