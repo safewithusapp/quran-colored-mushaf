@@ -17,7 +17,8 @@ export type RootStackParamList = {
   SurahList: undefined;
   Search: undefined;
   Settings: undefined;
-  Highlights: undefined;
+  /** آياتي: تبويب الملوّنة أو الملاحظات */
+  Highlights: { tab?: 'colors' | 'notes' } | undefined;
   /** قارئ المصحف: يفتح على صفحة، أو على صفحة سورة/آية */
   SurahReader: { surahId?: number; scrollToVerse?: number; page?: number };
 };
@@ -52,7 +53,7 @@ export default function AppNavigator() {
       <Stack.Screen
         name="Highlights"
         component={HighlightsScreen}
-        options={{ title: 'آياتي الملوّنة' }}
+        options={{ title: 'آياتي' }}
       />
       <Stack.Screen
         name="Settings"

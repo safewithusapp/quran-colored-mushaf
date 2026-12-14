@@ -21,6 +21,9 @@ import { getChapter } from '@/quran/verseService';
 import { TOTAL_PAGES, clampPage, getPageForVerse, getSurahForPage, getJuzForPage } from '@/quran/pageService';
 import ColorPickerSheet from '@/parts/ColorPickerSheet';
 import ReaderHeader from '@/parts/ReaderHeader';
+import NoteSheet from '@/parts/NoteSheet';
+import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
+import { toArabicNumerals } from '@/theme/fonts';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
 import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
 import { useTheme } from '@/theme';
@@ -48,10 +51,20 @@ export default function MushafScreen() {
 
   const [khatmah, setKhatmahMark] = useState<KhatmahMark | null>(null);
 
+  // 📝 الملاحظات: "سورة:آية" → النص
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [noteFor, setNoteFor] = useState<{ sura: number; aya: number } | null>(null);
+  const reloadNotes = useCallback(async () => {
+    const all = await getAllNotes();
+    setNotes(Object.fromEntries(all.map((n) => [`${n.surahId}:${n.verse}`, n.text])));
+  }, []);
+  const noteKeys = useMemo(() => Object.keys(notes), [notes]);
+
   useEffect(() => {
     loadAllHighlights().then(setHighlights);
     getKhatmah().then(setKhatmahMark);
-  }, []);
+    reloadNotes();
+  }, [reloadNotes]);
 
   // 📌 آخر قراءة: تنحفظ تلقائيًا كل ما تغيّرت الصفحة
   useEffect(() => {
@@ -115,8 +128,28 @@ export default function MushafScreen() {
         theme={readerTheme}
         colors={highlights}
         onPageChange={setPage}
-        onColorRequest={(sura, aya) => setSelected({ sura, aya })}
+        onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
+        notes={noteKeys}
+        onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
       />
+
+      {noteFor !== null && (
+        <NoteSheet
+          title={`${getChapter(noteFor.sura)?.name ?? ''} · آية ${toArabicNumerals(noteFor.aya)}`}
+          initialText={notes[`${noteFor.sura}:${noteFor.aya}`] ?? ''}
+          onCancel={() => setNoteFor(null)}
+          onSave={async (text) => {
+            await saveNote(noteFor.sura, noteFor.aya, text);
+            await reloadNotes();
+            setNoteFor(null);
+          }}
+          onDelete={async () => {
+            await deleteNote(noteFor.sura, noteFor.aya);
+            await reloadNotes();
+            setNoteFor(null);
+          }}
+        />
+      )}
 
       {selected !== null && (
         <View style={{ backgroundColor: colors.backgroundLight }}>

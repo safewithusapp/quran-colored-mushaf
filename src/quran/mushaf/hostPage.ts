@@ -33,6 +33,8 @@ export interface ReaderPageConfig {
   theme: ReaderTheme;
   /** عنوان زر التلوين في نافذة الآية */
   colorActionTitle: string;
+  /** عنوان زر الملاحظة في نافذة الآية */
+  noteActionTitle: string;
 }
 
 /** رسالة من صفحة القارئ إلى التطبيق */
@@ -40,13 +42,15 @@ export type ReaderEvent =
   | { kind: 'ready'; value: number }
   | { kind: 'page'; value: number }
   | { kind: 'color'; value: { sura: number; aya: number } }
+  | { kind: 'note'; value: { sura: number; aya: number } }
   | { kind: 'error'; value: string };
 
 /** أمر من التطبيق إلى صفحة القارئ */
 export type ReaderCommand =
   | { kind: 'colors'; value: Record<string, string> }
   | { kind: 'goto'; value: number }
-  | { kind: 'theme'; value: ReaderTheme };
+  | { kind: 'theme'; value: ReaderTheme }
+  | { kind: 'notes'; value: string[] };
 
 /** يحوّل أي قيمة لنص JavaScript آمن داخل وسم <script> */
 function safeJs(value: unknown): string {
@@ -73,8 +77,9 @@ export function parseReaderEvent(raw: unknown): ReaderEvent | null {
     case 'page':
       return Number.isInteger(msg.value) ? { kind: msg.kind, value: msg.value } : null;
     case 'color':
+    case 'note':
       return msg.value && Number.isInteger(msg.value.sura) && Number.isInteger(msg.value.aya)
-        ? { kind: 'color', value: { sura: msg.value.sura, aya: msg.value.aya } }
+        ? { kind: msg.kind, value: { sura: msg.value.sura, aya: msg.value.aya } }
         : null;
     case 'error':
       return { kind: 'error', value: String(msg.value) };
@@ -84,7 +89,7 @@ export function parseReaderEvent(raw: unknown): ReaderEvent | null {
 }
 
 /** الصفحة الكاملة اللي تفتح داخل WebView/iframe مرة وحدة، والتنقل بين الصفحات يصير داخلها */
-export function readerPage({ initialPage, totalPages, theme, colorActionTitle }: ReaderPageConfig): string {
+export function readerPage({ initialPage, totalPages, theme, colorActionTitle, noteActionTitle }: ReaderPageConfig): string {
   const shardUrls: Record<string, number> = {};
   engine.shards.forEach((_, i) => { shardUrls[shardUrl(i)] = i; });
 
@@ -113,6 +118,7 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
 </style>
 <style id="qmh-theme"></style>
 <style id="qmh-colors"></style>
+<style id="qmh-notes"></style>
 </head><body>
 <div id="book"></div>
 <script>
@@ -269,6 +275,14 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
         return '.quran-madina-html-' + pad3(parts[0] | 0) + '-' + pad3(parts[1] | 0) + ' { background-color: ' + color + ' !important; color: ' + HIGHLIGHT_INK + ' !important; border-radius: 4px; }';
       }).join(' ');
       document.getElementById('qmh-colors').textContent = css;
+    } else if (msg.kind === 'notes' && Array.isArray(msg.value)) {
+      // 📝 الآيات اللي عليها ملاحظة: خط منقّط ذهبي تحتها (لون وزخرفة فقط، بدون تغيير المقاسات)
+      document.getElementById('qmh-notes').textContent = msg.value.map(function (key) {
+        var parts = String(key).split(':');
+        if (parts.length !== 2) return '';
+        return '.quran-madina-html-' + pad3(parts[0] | 0) + '-' + pad3(parts[1] | 0) +
+          ' { text-decoration: underline dotted #D6A54A; text-decoration-thickness: 2px; text-underline-offset: 6px; }';
+      }).join(' ');
     } else if (msg.kind === 'theme') {
       applyTheme(msg.value);
     } else if (msg.kind === 'goto') {
@@ -291,11 +305,15 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
 
   customElements.whenDefined('quran-madina-html').then(function () {
     var Q = customElements.get('quran-madina-html');
-    // نافذة الآية فيها زر التلوين فقط (بدون روابط لمواقع خارجية)
+    // نافذة الآية فيها زر التلوين وزر الملاحظة فقط (بدون روابط لمواقع خارجية)
     Q.clearActions();
     Q.registerAction({
       id: 'colorize', title: ${safeJs(colorActionTitle)}, order: 5,
       onSelect: function (v) { post('color', { sura: v.sura, aya: v.aya }); }
+    });
+    Q.registerAction({
+      id: 'note', title: ${safeJs(noteActionTitle)}, order: 6,
+      onSelect: function (v) { post('note', { sura: v.sura, aya: v.aya }); }
     });
   });
 

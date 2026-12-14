@@ -133,9 +133,17 @@ export default function HomeScreen() {
         {/* ── آياتي الملوّنة ── */}
         <Pressable
           style={({ pressed }: { pressed: boolean }) => [styles.searchBtn, pressed && styles.pressed]}
-          onPress={() => navigation.navigate('Highlights')}
+          onPress={() => navigation.navigate('Highlights', { tab: 'colors' })}
         >
           <Text style={styles.searchBtnText}>🎨  آياتي الملوّنة</Text>
+        </Pressable>
+
+        {/* ── ملاحظاتي ── */}
+        <Pressable
+          style={({ pressed }: { pressed: boolean }) => [styles.searchBtn, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('Highlights', { tab: 'notes' })}
+        >
+          <Text style={styles.searchBtnText}>📝  ملاحظاتي على الآيات</Text>
         </Pressable>
 
         {/* ── متابعة القراءة ── */}
