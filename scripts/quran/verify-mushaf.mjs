@@ -32,6 +32,16 @@ if (pages.versePage['1:1'] !== 1 || pages.versePage['2:255'] !== 42 || pages.ver
   fail('صفحات آيات معروفة لا تطابق مصحف المدينة (الفاتحة ١، آية الكرسي ٤٢، الناس ٦٠٤)');
 }
 
+// ٣) جدول أوائل الأجزاء في التطبيق (juzService.ts) يطابق صفحات المصحف: كل جزء يبدأ في صفحته الصحيحة
+const juzTable = [...read('src/quran/juzService.ts').matchAll(/juz:\s*(\d+),\s*surahId:\s*(\d+),\s*verseStart:\s*(\d+)/g)]
+  .map((m) => m.slice(1).map(Number));
+if (juzTable.length !== 30) fail(`جدول الأجزاء فيه ${juzTable.length} جزء بدل ٣٠`);
+for (const [juz, s, v] of juzTable) {
+  const firstPage = pages.pageJuz.indexOf(juz) + 1;
+  const versePage = pages.versePage[`${s}:${v}`];
+  if (!firstPage || versePage !== firstPage) fail(`الجزء ${juz} يبدأ عند ${s}:${v} (صفحة ${versePage}) لكن صفحاته تبدأ من ${firstPage}`);
+}
+
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في صفحات المصحف:`);
   for (const e of errors.slice(0, 50)) console.error(` - ${e}`);

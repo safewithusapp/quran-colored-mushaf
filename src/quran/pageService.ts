@@ -29,3 +29,9 @@ export function getSurahForPage(page: number): number {
 export function getJuzForPage(page: number): number {
   return pages.pageJuz[clampPage(page) - 1];
 }
+
+/** أول صفحة في الجزء (١ إلى ٣٠) */
+export function getJuzStartPage(juz: number): number {
+  const index = pages.pageJuz.indexOf(juz);
+  return index >= 0 ? index + 1 : 1;
+}

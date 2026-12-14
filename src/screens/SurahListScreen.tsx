@@ -12,6 +12,9 @@ import { useNavigation } from '@react-navigation/native';
 import chapters from '@/quran/data/chapters.json';
 import { APP_COLORS } from '@/theme/colors';
 import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
+import { getPageForVerse } from '@/quran/pageService';
+import JuzList from '@/parts/JuzList';
+import PageJump from '@/parts/PageJump';
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // 📋 الأنواع
@@ -27,6 +30,9 @@ interface Chapter {
 
 type FilterTab = 'all' | 'meccan' | 'medinan';
 
+/** طريقة الفهرسة: بالسورة، أو بالجزء، أو برقم الصفحة */
+type IndexMode = 'surah' | 'juz' | 'page';
+
 const ALL_CHAPTERS = chapters as Chapter[];
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -36,6 +42,8 @@ export default function SurahListScreen() {
   const navigation    = useNavigation<any>();
   const [tab, setTab] = useState<FilterTab>('all');
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState<IndexMode>('surah');
+  const openPage = (page: number) => navigation.navigate('SurahReader', { page });
 
   // تصفية السور حسب التبويب والبحث
   const filtered = useMemo(() => {
@@ -80,7 +88,7 @@ export default function SurahListScreen() {
             {item.type === 'meccan' ? ' مكية ' : ' مدنية '}
           </Text>
           {'  '}
-          {item.total_verses} آية
+          {item.total_verses} آية  •  صفحة {getPageForVerse(item.id)}
         </Text>
       </View>
 
@@ -92,6 +100,17 @@ export default function SurahListScreen() {
   return (
     <View style={styles.container}>
 
+      {/* ── طريقة الفهرسة ── */}
+      <View style={[styles.tabs, styles.modeTabs]}>
+        <TabBtn label="السور"   active={mode === 'surah'} onPress={() => setMode('surah')} />
+        <TabBtn label="الأجزاء" active={mode === 'juz'}   onPress={() => setMode('juz')} />
+        <TabBtn label="الصفحة"  active={mode === 'page'}  onPress={() => setMode('page')} />
+      </View>
+
+      {mode === 'juz' && <JuzList onOpenPage={openPage} />}
+      {mode === 'page' && <PageJump onOpenPage={openPage} />}
+
+      {mode === 'surah' && (<>
       {/* ── شريط البحث ── */}
       <View style={styles.searchBar}>
         <TextInput
@@ -136,6 +155,7 @@ export default function SurahListScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={filtered.length === 0 ? styles.emptyContainer : undefined}
       />
+      </>)}
     </View>
   );
 }
@@ -216,6 +236,9 @@ const styles = StyleSheet.create({
   },
 
   // ── التبويبات ──
+  modeTabs: {
+    marginTop: SPACING.md,
+  },
   tabs: {
     flexDirection: 'row-reverse',
     marginHorizontal: SPACING.lg,
