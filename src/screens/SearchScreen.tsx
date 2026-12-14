@@ -12,13 +12,16 @@ import { searchVerses, MIN_QUERY_LENGTH, MAX_RESULTS } from '@/quran/searchServi
 import { getChapter, VerseRecord } from '@/quran/verseService';
 import { getPageForVerse } from '@/quran/pageService';
 import { QURAN_FONT } from '@/theme/fonts';
-import { APP_COLORS } from '@/theme/colors';
+import type { AppColorsType } from '@/theme/colors';
+import { useTheme, useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function SearchScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const navigation = useNavigation<NavProp>();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
@@ -52,7 +55,7 @@ export default function SearchScreen() {
           value={text}
           onChangeText={setText}
           placeholder="اكتب كلمة من القرآن... مثال: الصبر"
-          placeholderTextColor={APP_COLORS.textMuted}
+          placeholderTextColor={colors.textMuted}
           textAlign="right"
           autoFocus
           autoCorrect={false}
@@ -88,45 +91,45 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: APP_COLORS.backgroundLight },
+const makeStyles = (c: AppColorsType) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.backgroundLight },
   searchBar: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     margin: SPACING.lg,
     marginBottom: SPACING.sm,
-    backgroundColor: APP_COLORS.backgroundCard,
+    backgroundColor: c.backgroundCard,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: APP_COLORS.inputBorder,
+    borderColor: c.inputBorder,
     paddingHorizontal: SPACING.md,
   },
-  input: { flex: 1, paddingVertical: SPACING.md, fontSize: FONT_SIZE.md, color: APP_COLORS.textDark },
+  input: { flex: 1, paddingVertical: SPACING.md, fontSize: FONT_SIZE.md, color: c.textDark },
   clearBtn: { padding: SPACING.xs },
-  clearText: { fontSize: FONT_SIZE.sm, color: APP_COLORS.textMuted },
+  clearText: { fontSize: FONT_SIZE.sm, color: c.textMuted },
   count: {
     textAlign: 'right',
     marginHorizontal: SPACING.lg,
     marginBottom: SPACING.sm,
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.textMuted,
+    color: c.textMuted,
   },
   row: {
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: APP_COLORS.separator,
-    backgroundColor: APP_COLORS.backgroundCard,
+    borderBottomColor: c.separator,
+    backgroundColor: c.backgroundCard,
   },
-  rowPressed: { backgroundColor: APP_COLORS.pressed },
-  meta: { textAlign: 'right', fontSize: FONT_SIZE.xs, color: APP_COLORS.goldDark, fontWeight: FONT_WEIGHT.medium },
+  rowPressed: { backgroundColor: c.pressed },
+  meta: { textAlign: 'right', fontSize: FONT_SIZE.xs, color: c.goldDark, fontWeight: FONT_WEIGHT.medium },
   verse: {
     textAlign: 'right',
     writingDirection: 'rtl',
     fontFamily: QURAN_FONT,
     fontSize: FONT_SIZE.lg,
     lineHeight: 36,
-    color: APP_COLORS.textVerse,
+    color: c.textVerse,
     marginTop: SPACING.xs,
   },
 });

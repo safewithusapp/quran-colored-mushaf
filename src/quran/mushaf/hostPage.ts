@@ -13,6 +13,9 @@ import engine from './engine.json';
 /** عنوان وهمي لا يُفتح أبدًا: كل طلب له يُرد عليه من الملفات المضمّنة */
 export const OFFLINE_BASE = 'https://qmh.offline/';
 
+/** لون حروف الآية الملوّنة: داكن دائمًا لأن ألوان التلوين فاتحة */
+export const HIGHLIGHT_INK = '#1A1208';
+
 export interface ReaderTheme {
   /** لون ورقة المصحف */
   paper: string;
@@ -42,7 +45,8 @@ export type ReaderEvent =
 /** أمر من التطبيق إلى صفحة القارئ */
 export type ReaderCommand =
   | { kind: 'colors'; value: Record<string, string> }
-  | { kind: 'goto'; value: number };
+  | { kind: 'goto'; value: number }
+  | { kind: 'theme'; value: ReaderTheme };
 
 /** يحوّل أي قيمة لنص JavaScript آمن داخل وسم <script> */
 function safeJs(value: unknown): string {
@@ -91,7 +95,7 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
 <title>mushaf</title>
 <style id="quran-madina-html">${engine.css.replace(/<\//g, '<\\/')}</style>
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: ${theme.background}; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
   #book {
     display: flex; flex-direction: row; direction: rtl; height: 100%;
     overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
@@ -104,10 +108,10 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
     overflow-y: auto; overflow-x: hidden; padding: 10px 0 14px;
     display: flex; flex-direction: column; align-items: center;
   }
-  .sheet { background: ${theme.paper}; border-radius: 6px; padding: 6px 4px; color: ${theme.ink}; }
-  .num { color: ${theme.muted}; font: 13px/1.6 system-ui, sans-serif; margin-top: 6px; text-align: center; }
-  quran-madina-html { --qmh-background: ${theme.paper}; --qmh-header: ${theme.ink}; color: ${theme.ink}; }
+  .sheet { border-radius: 6px; padding: 6px 4px; }
+  .num { font: 13px/1.6 system-ui, sans-serif; margin-top: 6px; text-align: center; }
 </style>
+<style id="qmh-theme"></style>
 <style id="qmh-colors"></style>
 </head><body>
 <div id="book"></div>
@@ -121,6 +125,20 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
   var FONT_B64 = ${safeJs(engine.font)};
   var TOTAL = ${Number(totalPages) | 0};
   var current = ${Number(initialPage) | 0};
+
+  // 🌙 ألوان الورقة والحروف (فاتح أو ليلي): تتبدل برسالة من التطبيق بدون إعادة تحميل
+  var COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+  function applyTheme(t) {
+    if (!t || typeof t !== 'object') return;
+    var ok = ['paper', 'ink', 'background', 'muted'].every(function (k) { return COLOR_RE.test(String(t[k])); });
+    if (!ok) return;
+    document.getElementById('qmh-theme').textContent =
+      'html, body { background: ' + t.background + '; }' +
+      ' .sheet { background: ' + t.paper + '; color: ' + t.ink + '; }' +
+      ' .num { color: ' + t.muted + '; }' +
+      ' quran-madina-html { --qmh-background: ' + t.paper + '; --qmh-header: ' + t.ink + '; color: ' + t.ink + '; }';
+  }
+  applyTheme(${safeJs(theme)});
 
   // 📡 جسر الرسائل مع التطبيق: الجوال (ReactNativeWebView) أو الويب (iframe)
   function post(kind, value) {
@@ -239,6 +257,8 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
   });
 
   // 🎨 أوامر التطبيق: الألوان المحفوظة، والانتقال لصفحة
+  // الألوان فاتحة (أصفر، وردي...): حروف الآية الملوّنة داكنة دائمًا، حتى في الوضع الليلي
+  var HIGHLIGHT_INK = ${safeJs(HIGHLIGHT_INK)};
   function pad3(n) { return ('00' + n).slice(-3); }
   function receive(msg) {
     if (!msg || typeof msg !== 'object') return;
@@ -246,9 +266,11 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle }:
       var css = Object.keys(msg.value).map(function (key) {
         var parts = key.split(':'), color = String(msg.value[key]);
         if (!/^#[0-9a-fA-F]{3,8}$/.test(color) || parts.length !== 2) return '';
-        return '.quran-madina-html-' + pad3(parts[0] | 0) + '-' + pad3(parts[1] | 0) + ' { background-color: ' + color + ' !important; border-radius: 4px; }';
+        return '.quran-madina-html-' + pad3(parts[0] | 0) + '-' + pad3(parts[1] | 0) + ' { background-color: ' + color + ' !important; color: ' + HIGHLIGHT_INK + ' !important; border-radius: 4px; }';
       }).join(' ');
       document.getElementById('qmh-colors').textContent = css;
+    } else if (msg.kind === 'theme') {
+      applyTheme(msg.value);
     } else if (msg.kind === 'goto') {
       goTo(msg.value, false);
     }

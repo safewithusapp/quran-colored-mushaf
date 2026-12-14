@@ -39,7 +39,7 @@ export function startPage(params?: RootStackParamList['SurahReader']): number {
 export default function MushafScreen() {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<ReaderRoute>();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
   const initialPage = useMemo(() => startPage(route.params), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [page, setPage] = useState(initialPage);
@@ -99,7 +99,7 @@ export default function MushafScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.backgroundCard }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.backgroundCard} translucent={false} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.backgroundCard} translucent={false} />
 
       <ReaderHeader
         surahName={surahName}

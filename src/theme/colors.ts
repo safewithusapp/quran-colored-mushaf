@@ -73,9 +73,9 @@ export const LIGHT_COLORS = {
 } as const;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// 🌙 الوضع الداكن (Dark Mode) — جاهز للمستقبل
+// 🌙 الوضع الليلي (Dark Mode)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-export const DARK_COLORS = {
+export const DARK_COLORS: AppColorsType = {
   // خلفيات
   background:        '#0A1F12',  // أخضر أغمق
   backgroundLight:   '#1A2E1F',  // خلفية الصفحات
@@ -110,10 +110,7 @@ export const DARK_COLORS = {
 } as const;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// 🎯 الألوان الافتراضية (للاستخدام الحالي = فاتح)
+// 🎯 نوع الألوان: الوضعين لهم نفس الأسماء بالضبط
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// مستقبلاً: استبدل هذا بـ useTheme() hook
-export const APP_COLORS = LIGHT_COLORS;
-
-// نوع لأي مكوّن يريد قبول الألوان كـ prop
-export type AppColorsType = typeof LIGHT_COLORS;
+// الشاشات تاخذ الألوان من useTheme() أو useThemedStyles()، مو من هنا مباشرة
+export type AppColorsType = { [K in keyof typeof LIGHT_COLORS]: string };

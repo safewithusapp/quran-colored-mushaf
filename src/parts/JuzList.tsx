@@ -3,7 +3,8 @@ import { View, Text, FlatList, Pressable, StyleSheet, ListRenderItemInfo } from 
 import { JUZ_BOUNDARIES, JuzBoundary } from '@/quran/juzService';
 import { getChapter } from '@/quran/verseService';
 import { getJuzStartPage } from '@/quran/pageService';
-import { APP_COLORS } from '@/theme/colors';
+import type { AppColorsType } from '@/theme/colors';
+import { useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 
 /** 📚 فهرس الأجزاء الثلاثين: من أين يبدأ كل جزء، وفي أي صفحة */
 export default function JuzList({ onOpenPage }: Props) {
+  const styles = useThemedStyles(makeStyles);
   const renderItem = ({ item }: ListRenderItemInfo<JuzBoundary>) => {
     const page = getJuzStartPage(item.juz);
     return (
@@ -43,45 +45,45 @@ export default function JuzList({ onOpenPage }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: AppColorsType) => StyleSheet.create({
   row: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: APP_COLORS.separator,
-    backgroundColor: APP_COLORS.backgroundCard,
+    borderBottomColor: c.separator,
+    backgroundColor: c.backgroundCard,
   },
-  rowPressed: { backgroundColor: APP_COLORS.pressed },
+  rowPressed: { backgroundColor: c.pressed },
   badge: {
     width: 40,
     height: 40,
     borderRadius: RADIUS.full,
-    backgroundColor: APP_COLORS.background,
+    backgroundColor: c.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: SPACING.md,
   },
-  badgeText: { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.bold, color: APP_COLORS.gold },
+  badgeText: { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.bold, color: c.gold },
   info: { flex: 1, alignItems: 'flex-end' },
   title: {
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.textDark,
+    color: c.textDark,
     lineHeight: LINE_HEIGHT.heading,
     textAlign: 'right',
   },
   meta: {
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.textMedium,
+    color: c.textMedium,
     marginTop: 3,
     textAlign: 'right',
     lineHeight: LINE_HEIGHT.tight,
   },
   arrow: {
     fontSize: 20,
-    color: APP_COLORS.textMuted,
+    color: c.textMuted,
     marginRight: SPACING.xs,
     transform: [{ scaleX: -1 }],
   },

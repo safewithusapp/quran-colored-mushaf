@@ -10,7 +10,8 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import chapters from '@/quran/data/chapters.json';
-import { APP_COLORS } from '@/theme/colors';
+import type { AppColorsType } from '@/theme/colors';
+import { useTheme, useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, SPACING, RADIUS } from '@/theme';
 import { getPageForVerse } from '@/quran/pageService';
 import JuzList from '@/parts/JuzList';
@@ -39,6 +40,8 @@ const ALL_CHAPTERS = chapters as Chapter[];
 // 📜 شاشة فهرس السور
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 export default function SurahListScreen() {
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
   const navigation    = useNavigation<any>();
   const [tab, setTab] = useState<FilterTab>('all');
   const [query, setQuery] = useState('');
@@ -116,7 +119,7 @@ export default function SurahListScreen() {
         <TextInput
           style={styles.searchInput}
           placeholder="ابحث عن سورة..."
-          placeholderTextColor={APP_COLORS.textMuted}
+          placeholderTextColor={colors.textMuted}
           value={query}
           onChangeText={setQuery}
           textAlign="right"
@@ -172,6 +175,7 @@ function TabBtn({
   active: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       style={[styles.tab, active && styles.tabActive]}
@@ -188,6 +192,7 @@ function TabBtn({
 // 📭 مكوّن: لا نتائج
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function EmptyState({ query }: { query: string }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.empty}>
       <Text style={styles.emptyIcon}>🔍</Text>
@@ -201,10 +206,10 @@ function EmptyState({ query }: { query: string }) {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // 🎨 الأنماط
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-const styles = StyleSheet.create({
+const makeStyles = (c: AppColorsType) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: APP_COLORS.backgroundLight,
+    backgroundColor: c.backgroundLight,
   },
 
   // ── البحث ──
@@ -214,17 +219,17 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.lg,
     marginTop: SPACING.md,
     marginBottom: SPACING.sm,
-    backgroundColor: APP_COLORS.backgroundCard,
+    backgroundColor: c.backgroundCard,
     borderRadius: RADIUS.md,
     borderWidth: 1,
-    borderColor: APP_COLORS.inputBorder,
+    borderColor: c.inputBorder,
     paddingHorizontal: SPACING.md,
   },
   searchInput: {
     flex: 1,
     paddingVertical: SPACING.md,
     fontSize: FONT_SIZE.md,
-    color: APP_COLORS.textDark,
+    color: c.textDark,
     lineHeight: LINE_HEIGHT.body,
   },
   clearBtn: {
@@ -232,7 +237,7 @@ const styles = StyleSheet.create({
   },
   clearText: {
     fontSize: FONT_SIZE.sm,
-    color: APP_COLORS.textMuted,
+    color: c.textMuted,
   },
 
   // ── التبويبات ──
@@ -243,11 +248,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     marginHorizontal: SPACING.lg,
     marginBottom: SPACING.sm,
-    backgroundColor: APP_COLORS.backgroundCard,
+    backgroundColor: c.backgroundCard,
     borderRadius: RADIUS.md,
     padding: 3,
     borderWidth: 1,
-    borderColor: APP_COLORS.cardBorder,
+    borderColor: c.cardBorder,
   },
   tab: {
     flex: 1,
@@ -256,15 +261,15 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.sm,
   },
   tabActive: {
-    backgroundColor: APP_COLORS.background,
+    backgroundColor: c.background,
   },
   tabText: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.medium,
-    color: APP_COLORS.textMedium,
+    color: c.textMedium,
   },
   tabTextActive: {
-    color: APP_COLORS.gold,
+    color: c.gold,
     fontWeight: FONT_WEIGHT.bold,
   },
 
@@ -274,7 +279,7 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.lg,
     marginBottom: SPACING.xs,
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.textMuted,
+    color: c.textMuted,
   },
 
   // ── صف السورة ──
@@ -284,17 +289,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: APP_COLORS.separator,
-    backgroundColor: APP_COLORS.backgroundCard,
+    borderBottomColor: c.separator,
+    backgroundColor: c.backgroundCard,
   },
   rowPressed: {
-    backgroundColor: APP_COLORS.pressed,
+    backgroundColor: c.pressed,
   },
   badge: {
     width: 40,
     height: 40,
     borderRadius: RADIUS.full,
-    backgroundColor: APP_COLORS.background,
+    backgroundColor: c.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: SPACING.md,
@@ -302,7 +307,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: FONT_SIZE.sm,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.gold,
+    color: c.gold,
   },
   info: {
     flex: 1,
@@ -311,13 +316,13 @@ const styles = StyleSheet.create({
   surahName: {
     fontSize: FONT_SIZE.lg,
     fontWeight: FONT_WEIGHT.bold,
-    color: APP_COLORS.textDark,
+    color: c.textDark,
     lineHeight: LINE_HEIGHT.heading,
     textAlign: 'right',
   },
   surahMeta: {
     fontSize: FONT_SIZE.xs,
-    color: APP_COLORS.textMedium,
+    color: c.textMedium,
     marginTop: 3,
     textAlign: 'right',
     lineHeight: LINE_HEIGHT.tight,
@@ -338,7 +343,7 @@ const styles = StyleSheet.create({
   },
   arrow: {
     fontSize: 20,
-    color: APP_COLORS.textMuted,
+    color: c.textMuted,
     marginRight: SPACING.xs,
     transform: [{ scaleX: -1 }],
   },
@@ -359,7 +364,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: FONT_SIZE.md,
-    color: APP_COLORS.textMedium,
+    color: c.textMedium,
     textAlign: 'center',
   },
 });

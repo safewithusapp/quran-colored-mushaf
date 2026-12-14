@@ -22,7 +22,7 @@ export interface MushafViewProps {
 export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) => void) {
   const { initialPage, totalPages, theme, colors, goToPage, onPageChange, onColorRequest } = props;
 
-  // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الصفحة يوصل برسالة، بدون إعادة تحميل
+  // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الوضع الليلي أو الصفحة يوصل برسالة، بدون إعادة تحميل
   const html = useMemo(
     () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨' }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,6 +40,7 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
   }, []);
 
   useEffect(() => { send({ kind: 'colors', value: colors }); }, [colors, send]);
+  useEffect(() => { send({ kind: 'theme', value: theme }); }, [theme, send]);
   useEffect(() => { if (goToPage) send({ kind: 'goto', value: goToPage }); }, [goToPage, send]);
 
   const handlers = useRef({ onPageChange, onColorRequest });
