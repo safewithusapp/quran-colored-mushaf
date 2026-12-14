@@ -26,7 +26,7 @@ A fully free Quran app, built as sadaqa jariya — no ads, no subscriptions, no 
     │   ├── 📄 juzService.ts   👉 رقم الجزء لأي آية
     │   ├── 📄 dailyVerse.ts   👉 اختيار آية اليوم بلا تكرار
     │   └── 📄 notifications.ts👉 إشعار آية اليوم الصباحي
-    ├── 📁 store/              👉 الحفظ على الجوال: التخزين وألوان التظليل
+    ├── 📁 store/              👉 الحفظ على الجوال: ألوان التظليل، آخر قراءة، علامة الختمة
     └── 📁 theme/              👉 الألوان والمسافات والخطوط
 ```
 

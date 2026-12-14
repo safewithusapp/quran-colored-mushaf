@@ -7,6 +7,10 @@ interface Props {
   juzNumber: number;
   juzName?: string;
   onBack: () => void;
+  /** هل الصفحة الحالية عليها علامة الختمة؟ */
+  bookmarked?: boolean;
+  /** زر 🔖: يضع علامة الختمة على الصفحة الحالية أو يشيلها */
+  onBookmark?: () => void;
 }
 
 /**
@@ -15,7 +19,7 @@ interface Props {
  *   يمين → "الجزء الثالث"   |   يسار → "آل عمران"
  * مع زر رجوع واضح في أقصى اليسار
  */
-export default function ReaderHeader({ surahName, juzNumber, juzName, onBack }: Props) {
+export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bookmarked, onBookmark }: Props) {
   const theme = useTheme();
   const { colors, spacing, fontSize } = theme;
 
@@ -56,6 +60,19 @@ export default function ReaderHeader({ surahName, juzNumber, juzName, onBack }: 
       >
         {juzLabel}
       </Text>
+
+      {/* علامة الختمة */}
+      {onBookmark && (
+        <Pressable
+          onPress={onBookmark}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={bookmarked ? 'إزالة علامة الختمة' : 'وضع علامة الختمة هنا'}
+          style={({ pressed }: { pressed: boolean }) => [styles.bookmarkBtn, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={[styles.bookmarkIcon, { opacity: bookmarked ? 1 : 0.35 }]}>🔖</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -107,5 +124,12 @@ const styles = StyleSheet.create({
   },
   juzLabel: {
     flexShrink: 1,
+  },
+  bookmarkBtn: {
+    marginLeft: 'auto',
+    paddingHorizontal: 4,
+  },
+  bookmarkIcon: {
+    fontSize: 22,
   },
 });
