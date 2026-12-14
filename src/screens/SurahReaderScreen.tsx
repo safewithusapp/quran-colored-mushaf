@@ -15,7 +15,7 @@
  * ───────────────────────────────────────────────
  *  [› السابقة]   1/14   [التالية ‹]
  *
- * المصدر:  src/data/all-verses.json (6236 آية حقيقية)
+ * المصدر:  src/data/quran-text.json (6236 آية حقيقية)
  * التنقل:  FlatList أفقي، 15 آية / صفحة
  * التظليل: Pressable على كل آية → ColorPickerSheet
  * 🚫      بدون WebView أو مشغّل صوت في هذه المرحلة
@@ -194,7 +194,7 @@ export default function SurahReaderScreen() {
               </>
             )}
 
-            {/* نص الآيات الحقيقي من all-verses.json */}
+            {/* نص الآيات الحقيقي من quran-text.json */}
             <VerseText
               verses={item.verses}
               surahId={surahId}

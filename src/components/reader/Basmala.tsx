@@ -7,6 +7,7 @@ import React from 'react';
 import { Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/theme';
 import { QURAN_FONT } from '@/theme/fonts';
+import { BASMALA_TEXT } from '@/services/verseService';
 
 interface Props {
   surahId: number;
@@ -21,7 +22,7 @@ export default function Basmala({ surahId }: Props) {
 
   return (
     <Text style={[styles.basmala, { color: colors.textDark }]}>
-      بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ
+      {BASMALA_TEXT}
     </Text>
   );
 }

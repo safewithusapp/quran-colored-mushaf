@@ -78,8 +78,7 @@
     │
     ├── 📁 data/                  ← البيانات الثابتة
     │   ├── 📄 chapters.json      ← معلومات ١١٤ سورة
-    │   ├── 📄 all-verses.json    ← جميع الآيات (٦٢٣٦)
-    │   ├── 📄 quran-uthmani.json ← نص المصحف العثماني
+    │   ├── 📄 quran-text.json    ← نص الآيات (٦٢٣٦) من مصدر واحد مفحوص
     │   └── 📄 mockData.ts        ← بيانات تجريبية للشاشات
     │
     └── 📁 mushaf/
@@ -126,8 +125,7 @@
 
 ### 📊 البيانات
 - `chapters.json` → ١١٤ سورة (id, name, type, total_verses)
-- `all-verses.json` → ٦٢٣٦ آية مع رقم السورة والآية
-- `quran-uthmani.json` → النص الكامل للمصحف
+- `quran-text.json` → ٦٢٣٦ آية مع رقم السورة والآية، يُبنى بـ `npm run quran:build` ويُفحص بـ `npm run quran:verify`
 - `mockData.ts` → بيانات تجريبية (إحصائيات + سور مميزة + أجزاء)
 
 ---

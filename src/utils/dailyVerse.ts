@@ -1,4 +1,4 @@
-import allVerses from '@/data/all-verses.json';
+import allVerses from '@/data/quran-text.json';
 import {
   addShownVerseIndex,
   getShownVerseIndexes,
