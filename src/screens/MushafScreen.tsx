@@ -22,13 +22,14 @@ import { TOTAL_PAGES, clampPage, getPageForVerse, getSurahForPage, getJuzForPage
 import ColorPickerSheet from '@/parts/ColorPickerSheet';
 import ReaderHeader from '@/parts/ReaderHeader';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
+import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
 import { useTheme } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type ReaderRoute = RouteProp<RootStackParamList, 'SurahReader'>;
 
-/** صفحة البداية: رقم صفحة صريح، أو صفحة الآية/السورة المطلوبة */
+/** صفحة البداية: رقم صفحة صريح، أو صفحة الآية/السورة المطلوبة (بدون أي منهما: الصفحة ١) */
 export function startPage(params?: RootStackParamList['SurahReader']): number {
   if (params?.page) return clampPage(params.page);
   if (params?.surahId) return getPageForVerse(params.surahId, params.scrollToVerse ?? 1);
@@ -45,9 +46,27 @@ export default function MushafScreen() {
   const [highlights, setHighlights] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<{ sura: number; aya: number } | null>(null);
 
+  const [khatmah, setKhatmahMark] = useState<KhatmahMark | null>(null);
+
   useEffect(() => {
     loadAllHighlights().then(setHighlights);
+    getKhatmah().then(setKhatmahMark);
   }, []);
+
+  // 📌 آخر قراءة: تنحفظ تلقائيًا كل ما تغيّرت الصفحة
+  useEffect(() => {
+    setLastPage(page);
+  }, [page]);
+
+  // 🔖 زر الختمة: يضع العلامة على الصفحة الحالية، أو يشيلها لو هي عليها
+  const toggleKhatmah = useCallback(async () => {
+    if (khatmah?.page === page) {
+      await clearKhatmah();
+      setKhatmahMark(null);
+    } else {
+      setKhatmahMark(await setKhatmah(page));
+    }
+  }, [khatmah, page]);
 
   const readerTheme = useMemo(
     () => ({
@@ -82,7 +101,13 @@ export default function MushafScreen() {
     <View style={[styles.root, { backgroundColor: colors.backgroundCard }]}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.backgroundCard} translucent={false} />
 
-      <ReaderHeader surahName={surahName} juzNumber={getJuzForPage(page)} onBack={() => navigation.goBack()} />
+      <ReaderHeader
+        surahName={surahName}
+        juzNumber={getJuzForPage(page)}
+        onBack={() => navigation.goBack()}
+        bookmarked={khatmah?.page === page}
+        onBookmark={toggleKhatmah}
+      />
 
       <MushafView
         initialPage={initialPage}

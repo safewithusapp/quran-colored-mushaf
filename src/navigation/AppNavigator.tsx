@@ -35,7 +35,7 @@ export default function AppNavigator() {
       <Stack.Screen
         name="SurahList"
         component={SurahListScreen}
-        options={{ title: 'فهرس السور' }}
+        options={{ title: 'الفهرس' }}
       />
       <Stack.Screen
         name="SurahReader"
