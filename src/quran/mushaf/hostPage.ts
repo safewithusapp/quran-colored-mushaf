@@ -38,6 +38,8 @@ export interface ReaderPageConfig {
   noteActionTitle: string;
   /** عنوان زر مشاركة الآية كصورة في نافذة الآية */
   shareActionTitle: string;
+  /** عنوان زر العلامة في نافذة الآية */
+  bookmarkActionTitle: string;
 }
 
 /** رسالة من صفحة القارئ إلى التطبيق */
@@ -47,6 +49,7 @@ export type ReaderEvent =
   | { kind: 'color'; value: { sura: number; aya: number } }
   | { kind: 'note'; value: { sura: number; aya: number } }
   | { kind: 'share'; value: { sura: number; aya: number } }
+  | { kind: 'bookmark'; value: { sura: number; aya: number } }
   | { kind: 'shareImage'; value: { fileName: string; dataUrl: string } }
   | { kind: 'error'; value: string };
 
@@ -88,6 +91,7 @@ export function parseReaderEvent(raw: unknown): ReaderEvent | null {
     case 'color':
     case 'note':
     case 'share':
+    case 'bookmark':
       return msg.value && Number.isInteger(msg.value.sura) && Number.isInteger(msg.value.aya)
         ? { kind: msg.kind, value: { sura: msg.value.sura, aya: msg.value.aya } }
         : null;
@@ -104,7 +108,7 @@ export function parseReaderEvent(raw: unknown): ReaderEvent | null {
 }
 
 /** الصفحة الكاملة اللي تفتح داخل WebView/iframe مرة وحدة، والتنقل بين الصفحات يصير داخلها */
-export function readerPage({ initialPage, totalPages, theme, colorActionTitle, noteActionTitle, shareActionTitle }: ReaderPageConfig): string {
+export function readerPage({ initialPage, totalPages, theme, colorActionTitle, noteActionTitle, shareActionTitle, bookmarkActionTitle }: ReaderPageConfig): string {
   const shardUrls: Record<string, number> = {};
   engine.shards.forEach((_, i) => { shardUrls[shardUrl(i)] = i; });
 
@@ -394,7 +398,7 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle, n
 
   customElements.whenDefined('quran-madina-html').then(function () {
     var Q = customElements.get('quran-madina-html');
-    // نافذة الآية فيها أزرار التلوين والملاحظة والمشاركة فقط (بدون روابط لمواقع خارجية)
+    // نافذة الآية فيها أزرار التلوين والملاحظة والعلامة والمشاركة فقط (بدون روابط لمواقع خارجية)
     Q.clearActions();
     Q.registerAction({
       id: 'colorize', title: ${safeJs(colorActionTitle)}, order: 5,
@@ -405,7 +409,11 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle, n
       onSelect: function (v) { post('note', { sura: v.sura, aya: v.aya }); }
     });
     Q.registerAction({
-      id: 'share', title: ${safeJs(shareActionTitle)}, order: 7,
+      id: 'bookmark', title: ${safeJs(bookmarkActionTitle)}, order: 7,
+      onSelect: function (v) { post('bookmark', { sura: v.sura, aya: v.aya }); }
+    });
+    Q.registerAction({
+      id: 'share', title: ${safeJs(shareActionTitle)}, order: 8,
       onSelect: function (v) { post('share', { sura: v.sura, aya: v.aya }); }
     });
   });
