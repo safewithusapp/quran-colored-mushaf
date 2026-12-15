@@ -9,6 +9,7 @@
  *       اضغط على آية: لوّن، ملاحظة 📝، علامة 📑، «شارك صورة 🖼️» أو «انسخ 📋»
  *               ٢
  *
+ * 💡 الشاشة تبقى مضيئة طول ما المصحف مفتوح.
  * النص والخط وتقسيم الصفحات كلها مضمّنة في التطبيق (بدون إنترنت)، من مصدر واحد مفحوص.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
 import { shareVerseImage } from '@/quran/shareImage';
 import { toggleBookmark } from '@/store/bookmarkService';
 import * as Clipboard from 'expo-clipboard';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { toArabicNumerals } from '@/theme/fonts';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
 import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
@@ -81,6 +83,15 @@ export default function MushafScreen() {
     getKhatmah().then(setKhatmahMark);
     reloadNotes();
   }, [reloadNotes]);
+
+  // 💡 الشاشة تبقى مضيئة طول ما المصحف مفتوح (وترجع طبيعية لما تطلع منه)
+  useEffect(() => {
+    const tag = 'mushaf-reader';
+    activateKeepAwakeAsync(tag).catch(() => {}); // بعض المتصفحات ما تدعمها: نكمل عادي
+    return () => {
+      deactivateKeepAwake(tag).catch(() => {});
+    };
+  }, []);
 
   // 📌 آخر قراءة: تنحفظ تلقائيًا كل ما تغيّرت الصفحة
   useEffect(() => {
