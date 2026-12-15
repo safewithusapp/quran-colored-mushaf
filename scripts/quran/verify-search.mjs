@@ -43,9 +43,28 @@ verses.forEach((x, i) => {
 if (find('كمبيوتر').length) errors.push('كلمة غير موجودة طلعت لها نتائج');
 if (find('').length) errors.push('البحث الفاضي طلعت له نتائج');
 
+// «انتقل لآية»: كل آية من ٦٢٣٦ توصل لنفسها (بالأرقام العادية والعربية)، والأرقام الخطأ ترفض
+const jSource = ts.transpileModule(read('src/quran/verseJump.ts'), {
+  compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const { resolveVerseJump } = await import('data:text/javascript;base64,' + Buffer.from(jSource).toString('base64'));
+const chapters = JSON.parse(read('src/quran/data/chapters.json'));
+const counts = chapters.map((c) => c.total_verses);
+const versePage = JSON.parse(read('src/quran/data/pages.json')).versePage;
+const toAr = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+for (const x of verses) {
+  for (const [a, b] of [[String(x.s), String(x.v)], [toAr(x.s), toAr(x.v)]]) {
+    const r = resolveVerseJump(a, b, counts);
+    if (!r || r.surahId !== x.s || r.verse !== x.v) errors.push(`انتقل لآية ${a}:${b} ما وصل للآية ${x.s}:${x.v}`);
+  }
+  if (!versePage[`${x.s}:${x.v}`]) errors.push(`الآية ${x.s}:${x.v} ما لها صفحة`);
+}
+for (const [a, b] of [['0', '1'], ['115', '1'], ['1', '8'], ['2', '287'], ['114', '0'], ['', '1'], ['1', ''], ['x', '1'], ['1', '1.5'], ['-1', '1'], ['1', '١x']])
+  if (resolveVerseJump(a, b, counts) !== null) errors.push(`انتقل لآية قبل رقم خطأ: ${a}:${b}`);
+
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في البحث:`);
   for (const e of errors.slice(0, 30)) console.error(` - ${e}`);
   process.exit(1);
 }
-console.log(`✅ البحث سليم: ${Object.keys(MUST_FIND).length} عبارة معروفة تلقى آياتها، وكل آية من ٦٢٣٦ تلقى نفسها`);
+console.log(`✅ البحث سليم: ${Object.keys(MUST_FIND).length} عبارة معروفة تلقى آياتها، وكل آية من ٦٢٣٦ تلقى نفسها، و«انتقل لآية» يوصل لكل آية`);

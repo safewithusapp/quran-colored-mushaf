@@ -111,7 +111,12 @@ export default function SurahListScreen() {
       </View>
 
       {mode === 'juz' && <JuzList onOpenPage={openPage} />}
-      {mode === 'page' && <PageJump onOpenPage={openPage} />}
+      {mode === 'page' && (
+        <PageJump
+          onOpenPage={openPage}
+          onOpenVerse={(surahId, verse) => navigation.navigate('SurahReader', { surahId, scrollToVerse: verse })}
+        />
+      )}
 
       {mode === 'surah' && (<>
       {/* ── شريط البحث ── */}
