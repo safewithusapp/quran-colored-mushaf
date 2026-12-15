@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "quran:build": "node scripts/quran/build-text.mjs && node scripts/quran/build-mushaf.mjs",
-    "quran:verify": "node scripts/quran/verify-text.mjs && node scripts/quran/verify-mushaf.mjs && node scripts/quran/verify-search.mjs && node scripts/quran/verify-share.mjs && node scripts/quran/verify-plan.mjs"
+    "quran:verify": "node scripts/quran/verify-text.mjs && node scripts/quran/verify-mushaf.mjs && node scripts/quran/verify-search.mjs && node scripts/quran/verify-share.mjs && node scripts/quran/verify-plan.mjs && node scripts/quran/verify-backup.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.0",
@@ -19,6 +19,7 @@
     "expo": "~52.0.0",
     "expo-asset": "~11.0.1",
     "expo-clipboard": "~7.0.1",
+    "expo-document-picker": "~13.0.3",
     "expo-file-system": "~18.0.12",
     "expo-font": "~13.0.4",
     "expo-keep-awake": "~14.0.3",

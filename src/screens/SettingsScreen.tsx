@@ -2,16 +2,31 @@
  * ⚙️ SettingsScreen — الإعدادات والمصادر
  *
  *  المظهر        → تلقائي (حسب الجوال) / فاتح / ليلي
+ *  النسخة الاحتياطية → حفظ الألوان والملاحظات والعلامات في ملف، واستعادتها
  *  المصادر       → من وين جا نص القرآن والخط والصفحات، وتراخيصها (نفس CREDITS.md)
  *  عن التطبيق    → الاسم والإصدار، و«مجاني»
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, Linking } from 'react-native';
 import appConfig from '../../app.json';
 import type { AppColorsType } from '@/theme/colors';
 import { useTheme, useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 import type { ThemeMode } from '@/store/settingsService';
+import { createBackupJson, restoreBackupJson } from '@/store/backupService';
+import type { BackupCounts } from '@/store/backupFormat';
+import { saveBackupFile, pickBackupFile } from '@/quran/backupFile';
+import { toArabicNumerals } from '@/theme/fonts';
+
+const countsText = (c: BackupCounts) =>
+  `${toArabicNumerals(c.highlights)} لون، ${toArabicNumerals(c.notes)} ملاحظة، ${toArabicNumerals(c.bookmarks)} علامة`;
+
+const RESTORE_ERRORS: Record<string, string> = {
+  too_big: 'الملف كبير جدًا، وما يشبه ملف النسخة الاحتياطية.',
+  not_json: 'هذا الملف مو نسخة احتياطية من التطبيق.',
+  not_backup: 'هذا الملف مو نسخة احتياطية من التطبيق.',
+  new_version: 'هذي النسخة من إصدار أحدث للتطبيق. حدّث التطبيق وجرّب مرة ثانية.',
+};
 
 const THEME_OPTIONS: { mode: ThemeMode; icon: string; label: string }[] = [
   { mode: 'system', icon: '📱', label: 'تلقائي' },
@@ -50,6 +65,43 @@ export const CREDITS: { what: string; source: string; license: string; url: stri
 export default function SettingsScreen() {
   const styles = useThemedStyles(makeStyles);
   const { mode, setMode } = useTheme();
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const createBackup = async () => {
+    setBusy(true);
+    try {
+      const { json, counts } = await createBackupJson();
+      const day = new Date().toISOString().slice(0, 10);
+      await saveBackupFile(`almushaf-almulawwan-${day}.json`, json);
+      setBackupMsg(`✅ النسخة جاهزة: ${countsText(counts)}`);
+    } catch {
+      setBackupMsg('ما قدرنا ننشئ النسخة، جرّب مرة ثانية.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restoreBackup = async () => {
+    setBusy(true);
+    try {
+      const raw = await pickBackupFile();
+      if (raw === null) return;
+      const result = await restoreBackupJson(raw);
+      if (!result.ok) {
+        setBackupMsg(RESTORE_ERRORS[result.error]);
+        return;
+      }
+      setBackupMsg(
+        `✅ تمت الاستعادة: ${countsText(result.counts)}` +
+          (result.skipped ? `\nتجاهلنا ${toArabicNumerals(result.skipped)} عنصر غير صحيح.` : ''),
+      );
+    } catch (e) {
+      setBackupMsg((e as Error)?.message === 'too_big' ? RESTORE_ERRORS.too_big : 'ما قدرنا نقرأ الملف، جرّب مرة ثانية.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -74,6 +126,31 @@ export default function SettingsScreen() {
           })}
         </View>
         <Text style={styles.hint}>«تلقائي» يتبع إعداد جوالك: نهار فاتح، وليل ليلي.</Text>
+      </View>
+
+      {/* ── النسخة الاحتياطية ── */}
+      <Text style={styles.sectionTitle}>💾 النسخة الاحتياطية</Text>
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={createBackup}
+          style={({ pressed }: { pressed: boolean }) => [styles.backupBtn, busy && styles.disabled, pressed && styles.pressed]}
+        >
+          <Text style={styles.backupText}>📤 إنشاء نسخة احتياطية</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={restoreBackup}
+          style={({ pressed }: { pressed: boolean }) => [styles.backupBtn, styles.backupBtnGap, busy && styles.disabled, pressed && styles.pressed]}
+        >
+          <Text style={styles.backupText}>📥 استعادة نسخة احتياطية</Text>
+        </Pressable>
+        {backupMsg && <Text style={styles.backupMsg}>{backupMsg}</Text>}
+        <Text style={styles.hint}>
+          النسخة فيها ألوانك وملاحظاتك وعلاماتك. احفظ الملف في مكان آمن، وإذا غيّرت جوالك استعده من هنا. الاستعادة تضيف اللي في الملف وما تمسح شي.
+        </Text>
       </View>
 
       {/* ── المصادر والتراخيص ── */}
@@ -136,6 +213,11 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
   segmentText: { fontSize: FONT_SIZE.sm, color: c.textMedium },
   segmentTextActive: { color: c.textDark, fontWeight: FONT_WEIGHT.bold },
   hint: { fontSize: FONT_SIZE.xs, color: c.textMuted, textAlign: 'right', marginTop: SPACING.md },
+  backupBtn: { borderRadius: RADIUS.md, borderWidth: 1, borderColor: c.inputBorder, paddingVertical: SPACING.md, alignItems: 'center' },
+  backupBtnGap: { marginTop: SPACING.sm },
+  backupText: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.bold, color: c.textDark },
+  backupMsg: { fontSize: FONT_SIZE.sm, color: c.textDark, textAlign: 'right', marginTop: SPACING.md, lineHeight: LINE_HEIGHT.body },
+  disabled: { opacity: 0.5 },
   credit: { paddingVertical: SPACING.md },
   creditBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.separator },
   pressed: { backgroundColor: c.pressed },
