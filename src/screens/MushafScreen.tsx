@@ -6,7 +6,7 @@
  *  │   صفحة المصحف كما هي في    │  ← سحب يمين/يسار بين الصفحات
  *  │   المطبوع، سطرًا بسطر       │  ← اضغط على آية: «لوّن الآية 🎨»
  *  └───────────────────────────┘
- *       اضغط على آية: لوّن، ملاحظة 📝، علامة 📑، أو «شارك صورة 🖼️»
+ *       اضغط على آية: لوّن، ملاحظة 📝، علامة 📑، «شارك صورة 🖼️» أو «انسخ 📋»
  *               ٢
  *
  * النص والخط وتقسيم الصفحات كلها مضمّنة في التطبيق (بدون إنترنت)، من مصدر واحد مفحوص.
@@ -26,6 +26,7 @@ import NoteSheet from '@/parts/NoteSheet';
 import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
 import { shareVerseImage } from '@/quran/shareImage';
 import { toggleBookmark } from '@/store/bookmarkService';
+import * as Clipboard from 'expo-clipboard';
 import { toArabicNumerals } from '@/theme/fonts';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
 import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
@@ -147,6 +148,11 @@ export default function MushafScreen() {
         notes={noteKeys}
         onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
         onBookmarkRequest={handleBookmark}
+        onCopyText={(text) => {
+          Clipboard.setStringAsync(text)
+            .then(() => setToast('📋 نُسخت الآية'))
+            .catch(() => setToast('ما قدرنا ننسخ الآية، جرّب مرة ثانية'));
+        }}
         onShareImage={(fileName, dataUrl) => {
           shareVerseImage(fileName, dataUrl).catch(() =>
             Alert.alert('ما قدرنا نشارك الصورة', 'جرّب مرة ثانية'),

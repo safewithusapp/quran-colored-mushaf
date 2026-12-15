@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { readerPage, parseReaderEvent, ReaderCommand, ReaderEvent, ReaderTheme } from './hostPage';
 import { getVerse } from '../verseService';
-import { buildShareCard } from '../shareCard';
+import { buildShareCard, buildCopyText } from '../shareCard';
 
 export interface MushafViewProps {
   /** الصفحة اللي يفتح عليها القارئ (١ إلى ٦٠٤) */
@@ -18,6 +18,8 @@ export interface MushafViewProps {
   notes?: string[];
   onNoteRequest?: (sura: number, aya: number) => void;
   onBookmarkRequest?: (sura: number, aya: number) => void;
+  /** «انسخ 📋»: النص الجاهز للنسخ (من النص المفحوص) */
+  onCopyText?: (text: string) => void;
   /** صورة الآية جاهزة للمشاركة (PNG) */
   onShareImage?: (fileName: string, dataUrl: string) => void;
 }
@@ -28,11 +30,11 @@ export interface MushafViewProps {
  * send(): ترسل أمرًا للصفحة (تنتظر لين تجهز الصفحة).
  */
 export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) => void) {
-  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onShareImage } = props;
+  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage } = props;
 
   // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الوضع الليلي أو الصفحة يوصل برسالة، بدون إعادة تحميل
   const html = useMemo(
-    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨', noteActionTitle: 'ملاحظة 📝', shareActionTitle: 'شارك صورة 🖼️', bookmarkActionTitle: 'علامة 📑' }),
+    () => readerPage({ initialPage, totalPages, theme, colorActionTitle: 'لوّن الآية 🎨', noteActionTitle: 'ملاحظة 📝', shareActionTitle: 'شارك صورة 🖼️', bookmarkActionTitle: 'علامة 📑', copyActionTitle: 'انسخ 📋' }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
@@ -52,8 +54,8 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
   useEffect(() => { send({ kind: 'notes', value: notes ?? [] }); }, [notes, send]);
   useEffect(() => { if (goToPage) send({ kind: 'goto', value: goToPage }); }, [goToPage, send]);
 
-  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onShareImage });
-  handlers.current = { onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onShareImage };
+  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage });
+  handlers.current = { onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage };
 
   const handleRaw = useCallback((raw: unknown) => {
     const event: ReaderEvent | null = parseReaderEvent(raw);
@@ -71,6 +73,10 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
       handlers.current.onNoteRequest?.(event.value.sura, event.value.aya);
     } else if (event.kind === 'bookmark') {
       handlers.current.onBookmarkRequest?.(event.value.sura, event.value.aya);
+    } else if (event.kind === 'copy') {
+      // 📋 النص المنسوخ يُؤخذ من النص المفحوص (مو من شاشة القارئ)
+      const verse = getVerse(event.value.sura, event.value.aya);
+      if (verse) handlers.current.onCopyText?.(buildCopyText(verse));
     } else if (event.kind === 'share') {
       // 🖼️ نص الآية يُرسل للصفحة من النص المفحوص (مو من شاشة القارئ)، والصفحة ترسم الصورة
       const verse = getVerse(event.value.sura, event.value.aya);

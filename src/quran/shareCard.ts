@@ -45,6 +45,14 @@ export function buildShareCard(verse: ShareVerse): ShareCard {
   };
 }
 
+/**
+ * 📋 نص «انسخ الآية»: الآية كما هي من النص المفحوص بين قوسين مزخرفين،
+ * وبعدها اسم السورة ورقم الآية. مثال: ﴿…﴾ [الفاتحة: ١]
+ */
+export function buildCopyText(verse: ShareVerse): string {
+  return `\uFD3F${verse.t}\uFD3E [${verse.n}: ${arabicNum(verse.v)}]`;
+}
+
 /** الصورة اللي ترجع من صفحة القارئ لازم تكون PNG بصيغة data URL فقط (وحد أقصى ١٠ ميجا) */
 export const MAX_SHARE_DATA_URL = 10 * 1024 * 1024;
 export function isPngDataUrl(value: unknown): value is string {

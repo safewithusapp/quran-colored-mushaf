@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const source = ts.transpileModule(read('src/quran/shareCard.ts'), {
   compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
 }).outputText;
-const { buildShareCard, isPngDataUrl } = await import(
+const { buildShareCard, buildCopyText, isPngDataUrl } = await import(
   'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 );
 
@@ -23,6 +23,9 @@ for (const x of verses) {
   if (card.mark !== '۝' + arabic(x.v)) errors.push(`${x.s}:${x.v} رقم الآية غلط: ${card.mark}`);
   if (card.fileName !== `aya-${x.s}-${x.v}.png`) errors.push(`${x.s}:${x.v} اسم الملف غلط`);
   if (!card.caption.includes(x.n) || !card.caption.endsWith(arabic(x.v))) errors.push(`${x.s}:${x.v} سطر السورة غلط`);
+  // 📋 «انسخ الآية»: النص المنسوخ = ﴿ + نص المصدر حرفًا بحرف + ﴾ [السورة: الرقم]
+  const copy = buildCopyText(x);
+  if (copy !== '\uFD3F' + x.t + '\uFD3E [' + x.n + ': ' + arabic(x.v) + ']') errors.push(`${x.s}:${x.v} النص المنسوخ مختلف عن المصدر`);
 }
 
 // الصورة الراجعة من صفحة القارئ: PNG فقط
@@ -36,4 +39,4 @@ if (errors.length) {
   errors.slice(0, 20).forEach((e) => console.error('  - ' + e));
   process.exit(1);
 }
-console.log(`✅ صورة المشاركة سليمة: نص كل آية من ${verses.length} مطابق للمصدر حرفًا بحرف`);
+console.log(`✅ صورة المشاركة والنسخ سليمة: نص كل آية من ${verses.length} مطابق للمصدر حرفًا بحرف`);
