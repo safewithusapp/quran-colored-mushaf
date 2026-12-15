@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "quran:build": "node scripts/quran/build-text.mjs && node scripts/quran/build-mushaf.mjs",
-    "quran:verify": "node scripts/quran/verify-text.mjs && node scripts/quran/verify-mushaf.mjs && node scripts/quran/verify-search.mjs && node scripts/quran/verify-share.mjs && node scripts/quran/verify-plan.mjs && node scripts/quran/verify-backup.mjs"
+    "quran:verify": "node scripts/quran/verify-text.mjs && node scripts/quran/verify-mushaf.mjs && node scripts/quran/verify-search.mjs && node scripts/quran/verify-share.mjs && node scripts/quran/verify-plan.mjs && node scripts/quran/verify-backup.mjs && node scripts/quran/verify-theme.mjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~4.0.0",

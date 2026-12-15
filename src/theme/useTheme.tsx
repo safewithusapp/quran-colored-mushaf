@@ -1,12 +1,13 @@
 // 🎨 useTheme — هوك مركزي للثيم
 // الوضع الليلي: يتبع إعداد الجوال تلقائيًا، أو يختاره القارئ بنفسه (🌙 / ☀️)، ويُحفظ على الجوال.
+// وخيار «خلفية سوداء»: لو مفعّل والوضع ليلي، الخلفيات تصير سوداء.
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
-import { LIGHT_COLORS, DARK_COLORS, AppColorsType } from './colors';
+import { LIGHT_COLORS, DARK_COLORS, PURE_BLACK_COLORS, AppColorsType } from './colors';
 import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, FONT_FAMILY, TEXT_STYLE } from './typography';
 import { SPACING, RADIUS } from './spacing';
-import { getThemeMode, setThemeMode, ThemeMode } from '@/store/settingsService';
+import { getThemeMode, setThemeMode, getPureBlack, setPureBlack as savePureBlack, ThemeMode } from '@/store/settingsService';
 
 export interface Theme {
   colors:     AppColorsType;
@@ -20,6 +21,9 @@ export interface Theme {
   isDark:     boolean;
   mode:       ThemeMode;
   setMode:    (mode: ThemeMode) => void;
+  /** خلفية سوداء للوضع الليلي */
+  pureBlack:  boolean;
+  setPureBlack: (on: boolean) => void;
   /** زر 🌙/☀️: يقلب بين الفاتح والليلي ويحفظ الاختيار */
   toggleDark: () => void;
 }
@@ -29,15 +33,29 @@ export function resolveIsDark(mode: ThemeMode, systemScheme: string | null | und
   return mode === 'dark' || (mode === 'system' && systemScheme === 'dark');
 }
 
-interface ModeState { mode: ThemeMode; setMode: (mode: ThemeMode) => void }
-const ThemeModeContext = createContext<ModeState>({ mode: 'system', setMode: () => {} });
+interface ModeState {
+  mode: ThemeMode;
+  setMode: (mode: ThemeMode) => void;
+  pureBlack: boolean;
+  setPureBlack: (on: boolean) => void;
+}
+const ThemeModeContext = createContext<ModeState>({ mode: 'system', setMode: () => {}, pureBlack: false, setPureBlack: () => {} });
+
+/** ألوان الوضع الحالي */
+export function resolveColors(isDark: boolean, pureBlack: boolean): AppColorsType {
+  if (!isDark) return LIGHT_COLORS;
+  return pureBlack ? PURE_BLACK_COLORS : DARK_COLORS;
+}
 
 /** يلف التطبيق كله: يقرأ الوضع المحفوظ مرة وحدة ويوزعه على كل الشاشات */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('system');
 
+  const [pureBlack, setPureBlackState] = useState(false);
+
   useEffect(() => {
     getThemeMode().then(setModeState);
+    getPureBlack().then(setPureBlackState);
   }, []);
 
   const setMode = useCallback((next: ThemeMode) => {
@@ -45,17 +63,22 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setThemeMode(next);
   }, []);
 
-  const value = useMemo(() => ({ mode, setMode }), [mode, setMode]);
+  const setPureBlack = useCallback((on: boolean) => {
+    setPureBlackState(on);
+    savePureBlack(on);
+  }, []);
+
+  const value = useMemo(() => ({ mode, setMode, pureBlack, setPureBlack }), [mode, setMode, pureBlack, setPureBlack]);
   return <ThemeModeContext.Provider value={value}>{children}</ThemeModeContext.Provider>;
 }
 
 export function useTheme(): Theme {
   const systemScheme = useColorScheme();
-  const { mode, setMode } = useContext(ThemeModeContext);
+  const { mode, setMode, pureBlack, setPureBlack } = useContext(ThemeModeContext);
   const isDark = resolveIsDark(mode, systemScheme);
 
   return {
-    colors:     isDark ? DARK_COLORS : LIGHT_COLORS,
+    colors:     resolveColors(isDark, pureBlack),
     fontSize:   FONT_SIZE,
     fontWeight: FONT_WEIGHT,
     lineHeight: LINE_HEIGHT,
@@ -66,6 +89,8 @@ export function useTheme(): Theme {
     isDark,
     mode,
     setMode,
+    pureBlack,
+    setPureBlack,
     toggleDark: () => setMode(isDark ? 'light' : 'dark'),
   };
 }
