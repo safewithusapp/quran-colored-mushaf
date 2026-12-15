@@ -38,6 +38,11 @@ export default function App() {
           scrollToVerse: verseNum,
         });
       }
+    }, () => {
+      // 📖 تذكير الورد: نفتح له خطة الختمة وفيها زر «اقرأ ورد اليوم»
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('KhatmahPlan');
+      }
     });
 
     return () => subscription.remove();
