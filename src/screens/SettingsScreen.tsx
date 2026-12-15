@@ -7,7 +7,7 @@
  *  عن التطبيق    → الاسم والإصدار، و«مجاني»
  */
 import React, { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet, Linking } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Linking, Switch } from 'react-native';
 import appConfig from '../../app.json';
 import type { AppColorsType } from '@/theme/colors';
 import { useTheme, useThemedStyles } from '@/theme';
@@ -64,7 +64,7 @@ export const CREDITS: { what: string; source: string; license: string; url: stri
 
 export default function SettingsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { mode, setMode } = useTheme();
+  const { mode, setMode, pureBlack, setPureBlack, colors } = useTheme();
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -126,6 +126,16 @@ export default function SettingsScreen() {
           })}
         </View>
         <Text style={styles.hint}>«تلقائي» يتبع إعداد جوالك: نهار فاتح، وليل ليلي.</Text>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchLabel}>⚫ خلفية سوداء للوضع الليلي</Text>
+          <Switch
+            value={pureBlack}
+            onValueChange={setPureBlack}
+            trackColor={{ true: colors.gold, false: colors.inputBorder }}
+            accessibilityLabel="خلفية سوداء للوضع الليلي"
+          />
+        </View>
+        <Text style={styles.hint}>تشتغل لما يكون المظهر ليلي، وتريح العين في الظلام.</Text>
       </View>
 
       {/* ── النسخة الاحتياطية ── */}
@@ -218,6 +228,8 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
   backupText: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.bold, color: c.textDark },
   backupMsg: { fontSize: FONT_SIZE.sm, color: c.textDark, textAlign: 'right', marginTop: SPACING.md, lineHeight: LINE_HEIGHT.body },
   disabled: { opacity: 0.5 },
+  switchRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.lg },
+  switchLabel: { fontSize: FONT_SIZE.md, color: c.textDark, textAlign: 'right' },
   credit: { paddingVertical: SPACING.md },
   creditBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.separator },
   pressed: { backgroundColor: c.pressed },
