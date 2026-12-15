@@ -4,9 +4,10 @@
  *  اختر مدة الختمة:  [٧] [١٠] [١٥] [٣٠] [٦٠] [٩٠] يوم
  *  → كل يوم يطلع لك في الرئيسية «ورد اليوم»: من صفحة كذا إلى صفحة كذا
  *  الخطة محفوظة في الجوال فقط، وتقدر تلغيها أو تبدأ من جديد بأي وقت.
+ *  🔔 تذكير الورد: إشعار يومي بالوقت اللي يختاره القارئ (في الجوال فقط).
  */
 import React, { useCallback, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ScrollView, StyleSheet, Platform } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { AppColorsType } from '@/theme/colors';
 import { useThemedStyles, FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
@@ -14,13 +15,32 @@ import { toArabicNumerals } from '@/theme/fonts';
 import { TOTAL_PAGES } from '@/quran/pageService';
 import { getPlan, startPlan, clearPlan } from '@/store/readingService';
 import { KhatmahPlan, PLAN_DAY_OPTIONS, localDateString, todayWird } from '@/store/khatmahPlan';
+import { WirdReminder, REMINDER_OPTIONS, reminderLabel, sameReminder } from '@/store/wirdReminder';
+import { getWirdReminder, setWirdReminder } from '@/quran/notifications';
 
 export default function KhatmahPlanScreen() {
   const styles = useThemedStyles(makeStyles);
   const navigation = useNavigation<any>();
   const [plan, setPlan] = useState<KhatmahPlan | null>(null);
 
-  useFocusEffect(useCallback(() => { getPlan().then(setPlan); }, []));
+  const [reminder, setReminder] = useState<WirdReminder | null>(null);
+  const [reminderMsg, setReminderMsg] = useState<string | null>(null);
+
+  useFocusEffect(useCallback(() => {
+    getPlan().then(setPlan);
+    getWirdReminder().then(setReminder);
+  }, []));
+
+  const chooseReminder = async (next: WirdReminder | null) => {
+    const ok = await setWirdReminder(next).catch(() => false);
+    if (ok) {
+      setReminder(next);
+      setReminderMsg(next ? `🔔 بنذكّرك كل يوم الساعة ${reminderLabel(next)}` : 'تم إيقاف التذكير');
+    } else {
+      setReminder(null);
+      setReminderMsg('ما قدرنا نشغّل التذكير. تأكد إن الإشعارات مسموحة للتطبيق في إعدادات الجوال.');
+    }
+  };
 
   const wird = plan ? todayWird(plan, localDateString(new Date()), TOTAL_PAGES) : null;
 
@@ -45,11 +65,45 @@ export default function KhatmahPlanScreen() {
               </Pressable>
               <Pressable
                 style={({ pressed }: { pressed: boolean }) => [styles.secondaryBtn, pressed && styles.pressed]}
-                onPress={async () => { await clearPlan(); setPlan(null); }}
+                onPress={async () => {
+                  await clearPlan();
+                  setPlan(null);
+                  if (reminder) await chooseReminder(null);
+                }}
               >
                 <Text style={styles.secondaryText}>إلغاء الخطة</Text>
               </Pressable>
             </View>
+          </View>
+
+          <Text style={styles.sectionTitle}>🔔 تذكير الورد</Text>
+          <View style={styles.card}>
+            {Platform.OS === 'web' ? (
+              <Text style={styles.line}>التذكير يشتغل في تطبيق الجوال فقط.</Text>
+            ) : (
+              <>
+                <View style={styles.grid}>
+                  <Pressable
+                    accessibilityRole="button"
+                    style={({ pressed }: { pressed: boolean }) => [styles.timeOption, !reminder && styles.optionActive, pressed && styles.pressed]}
+                    onPress={() => chooseReminder(null)}
+                  >
+                    <Text style={styles.timeText}>بدون تذكير</Text>
+                  </Pressable>
+                  {REMINDER_OPTIONS.map((r) => (
+                    <Pressable
+                      key={`${r.hour}:${r.minute}`}
+                      accessibilityRole="button"
+                      style={({ pressed }: { pressed: boolean }) => [styles.timeOption, sameReminder(reminder, r) && styles.optionActive, pressed && styles.pressed]}
+                      onPress={() => chooseReminder(r)}
+                    >
+                      <Text style={styles.timeText}>{reminderLabel(r)}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {reminderMsg && <Text style={styles.hint}>{reminderMsg}</Text>}
+              </>
+            )}
           </View>
         </>
       )}
@@ -95,6 +149,8 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
   grid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: SPACING.sm },
   option: { width: '31%', flexGrow: 1, alignItems: 'center', paddingVertical: SPACING.md, borderRadius: RADIUS.md, borderWidth: 1, borderColor: c.inputBorder },
   optionActive: { backgroundColor: c.selected, borderColor: c.gold },
+  timeOption: { width: '22%', flexGrow: 1, alignItems: 'center', paddingVertical: SPACING.sm, borderRadius: RADIUS.md, borderWidth: 1, borderColor: c.inputBorder },
+  timeText: { fontSize: FONT_SIZE.sm, fontWeight: FONT_WEIGHT.bold, color: c.textDark },
   optionDays: { fontSize: FONT_SIZE.md, fontWeight: FONT_WEIGHT.bold, color: c.textDark },
   optionPages: { fontSize: FONT_SIZE.xs, color: c.textMuted, marginTop: SPACING.xs },
   hint: { fontSize: FONT_SIZE.xs, color: c.textMuted, textAlign: 'right', marginTop: SPACING.md, lineHeight: LINE_HEIGHT.body },

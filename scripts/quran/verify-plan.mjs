@@ -51,6 +51,21 @@ for (const bad of [null, 'x', '{"days":"30","startDate":"2026-12-14"}', '{"days"
   if (parsePlan(bad) !== null) errors.push(`خطة غير سليمة انقبلت: ${bad}`);
 if (!PLAN_DAY_OPTIONS.every((d) => d >= 1 && d <= MAX_PLAN_DAYS)) errors.push('خيارات المدة خارج الحد');
 
+// ٥) وقت تذكير الورد: القيم الخربانة = مطفي، وكل الخيارات أوقات صحيحة
+const rSource = ts.transpileModule(read('src/store/wirdReminder.ts'), {
+  compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const { parseReminder, reminderLabel, REMINDER_OPTIONS } = await import(
+  'data:text/javascript;base64,' + Buffer.from(rSource).toString('base64')
+);
+if (parseReminder('{"hour":7,"minute":0}')?.hour !== 7) errors.push('وقت تذكير سليم انرفض');
+for (const bad of [null, '', 'x', '{"hour":24,"minute":0}', '{"hour":-1,"minute":0}', '{"hour":7,"minute":60}', '{"hour":"7","minute":0}', '{"hour":7.5,"minute":0}', 'null'])
+  if (parseReminder(bad) !== null) errors.push(`وقت تذكير غير سليم انقبل: ${bad}`);
+for (const r of REMINDER_OPTIONS)
+  if (parseReminder(JSON.stringify(r))?.hour !== r.hour) errors.push(`خيار التذكير ${r.hour}:${r.minute} غير صحيح`);
+const L = [[{ hour: 0, minute: 0 }, '١٢:٠٠ ص'], [{ hour: 5, minute: 0 }, '٥:٠٠ ص'], [{ hour: 12, minute: 5 }, '١٢:٠٥ م'], [{ hour: 21, minute: 30 }, '٩:٣٠ م']];
+for (const [r, want] of L) if (reminderLabel(r) !== want) errors.push(`عرض الوقت ${r.hour}:${r.minute} = ${reminderLabel(r)} بدل ${want}`);
+
 if (errors.length) {
   console.error(`❌ خطة الختمة فيها ${errors.length} مشكلة:`);
   errors.slice(0, 20).forEach((e) => console.error('  - ' + e));

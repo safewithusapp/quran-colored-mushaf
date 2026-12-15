@@ -16,9 +16,12 @@ import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { getNextDailyVerse, VerseRecord } from './dailyVerse';
+import { WirdReminder, parseReminder } from '@/store/wirdReminder';
 
 const NEXT_TRIGGER_KEY = 'notif:nextTriggerISO';
 const NEXT_NOTIF_ID_KEY = 'notif:nextNotificationId';
+const WIRD_REMINDER_KEY = 'settings:wirdReminder';
+const WIRD_NOTIF_ID_KEY = 'notif:wirdNotificationId';
 
 /** 🕗 الساعة الافتراضية للإشعار اليومي (بتوقيت جهاز المستخدم) */
 export const DEFAULT_REMINDER_HOUR = 8;
@@ -110,9 +113,68 @@ export async function ensureDailyVerseNotificationScheduled(): Promise<void> {
   await AsyncStorage.setItem(NEXT_NOTIF_ID_KEY, notificationId);
 }
 
+/** 🔔 وقت تذكير الورد المحفوظ، أو null لو مطفي */
+export async function getWirdReminder(): Promise<WirdReminder | null> {
+  return parseReminder(await AsyncStorage.getItem(WIRD_REMINDER_KEY));
+}
+
+/**
+ * 📖 تذكير «ورد اليوم» — إشعار واحد يتكرر كل يوم بنفس الوقت.
+ * null = نطفي التذكير. يرجع false لو الإشعارات مو متاحة (الويب، أو رفض الإذن).
+ * نص الإشعار ثابت وما فيه أي آية.
+ */
+export async function setWirdReminder(reminder: WirdReminder | null): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+
+  const oldId = await AsyncStorage.getItem(WIRD_NOTIF_ID_KEY);
+  if (oldId) {
+    await Notifications.cancelScheduledNotificationAsync(oldId).catch(() => {});
+    await AsyncStorage.removeItem(WIRD_NOTIF_ID_KEY);
+  }
+
+  if (!reminder) {
+    await AsyncStorage.removeItem(WIRD_REMINDER_KEY);
+    return true;
+  }
+
+  const granted = await requestNotificationPermissions();
+  if (!granted) {
+    await AsyncStorage.removeItem(WIRD_REMINDER_KEY);
+    return false;
+  }
+
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('wird', {
+      name: 'تذكير الورد',
+      importance: Notifications.AndroidImportance.DEFAULT,
+      sound: 'default',
+    });
+  }
+
+  const id = await Notifications.scheduleNotificationAsync({
+    content: {
+      title: '📖 ورد اليوم',
+      body: 'وردك اليومي من المصحف بانتظارك',
+      data: { openWird: true },
+      sound: 'default',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: reminder.hour,
+      minute: reminder.minute,
+      channelId: 'wird',
+    },
+  });
+
+  await AsyncStorage.setItem(WIRD_REMINDER_KEY, JSON.stringify(reminder));
+  await AsyncStorage.setItem(WIRD_NOTIF_ID_KEY, id);
+  return true;
+}
+
 /** 👆🏻 لما يضغط المستخدم على الإشعار — نرجع له السورة والآية مرفقين بداخله */
 export function addNotificationTapListener(
-  onOpenVerse: (surahId: number, verseNum: number) => void
+  onOpenVerse: (surahId: number, verseNum: number) => void,
+  onOpenWird?: () => void
 ) {
   if (Platform.OS === 'web') {
     return { remove: () => {} };
@@ -120,8 +182,12 @@ export function addNotificationTapListener(
 
   return Notifications.addNotificationResponseReceivedListener((response) => {
     const data = response.notification.request.content.data as
-      | { surahId?: number; verseNum?: number }
+      | { surahId?: number; verseNum?: number; openWird?: boolean }
       | undefined;
+    if (data?.openWird) {
+      onOpenWird?.();
+      return;
+    }
     if (data?.surahId && data?.verseNum) {
       onOpenVerse(data.surahId, data.verseNum);
     }
