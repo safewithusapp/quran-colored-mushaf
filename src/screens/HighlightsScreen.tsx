@@ -26,7 +26,8 @@ import { getPageForVerse } from '@/quran/pageService';
 import { groupBySurah, VerseRef } from '@/quran/verseGroups';
 import { QURAN_FONT, toArabicNumerals } from '@/theme/fonts';
 import { HIGHLIGHT_PALETTE, AppColorsType } from '@/theme/colors';
-import { useThemedStyles } from '@/theme';
+import { useTheme, useThemedStyles } from '@/theme';
+import { scaled } from '@/theme/verseScale';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS } from '@/theme';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
@@ -36,6 +37,8 @@ const isValidVerse = (s: number, v: number) => getVerse(s, v) !== undefined;
 
 export default function HighlightsScreen() {
   const styles = useThemedStyles(makeStyles);
+  const { verseScale } = useTheme();
+  const verseSize = { fontSize: scaled(FONT_SIZE.lg, verseScale), lineHeight: scaled(36, verseScale) };
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RouteProp<RootStackParamList, 'Highlights'>>();
   const [tab, setTab] = useState<Tab>(route.params?.tab ?? 'colors');
@@ -82,7 +85,7 @@ export default function HighlightsScreen() {
         <View style={[styles.swatchBar, { backgroundColor: item.color }]} />
         <View style={styles.rowBody}>
           <Text style={styles.meta}>{metaLine(item.surahId, item.verse)}</Text>
-          <Text style={styles.verse} numberOfLines={3}>
+          <Text style={[styles.verse, verseSize]} numberOfLines={3}>
             {verse?.t}
           </Text>
         </View>
@@ -97,7 +100,7 @@ export default function HighlightsScreen() {
     >
       <View style={styles.rowBody}>
         <Text style={styles.meta}>{metaLine(item.surahId, item.verse)}</Text>
-        <Text style={styles.verse} numberOfLines={2}>
+        <Text style={[styles.verse, verseSize]} numberOfLines={2}>
           {getVerse(item.surahId, item.verse)?.t}
         </Text>
         <Text style={styles.noteText} numberOfLines={4}>📝 {item.text}</Text>
@@ -112,7 +115,7 @@ export default function HighlightsScreen() {
     >
       <View style={styles.rowBody}>
         <Text style={styles.meta}>📑 {metaLine(item.surahId, item.verse)}</Text>
-        <Text style={styles.verse} numberOfLines={2}>
+        <Text style={[styles.verse, verseSize]} numberOfLines={2}>
           {getVerse(item.surahId, item.verse)?.t}
         </Text>
       </View>

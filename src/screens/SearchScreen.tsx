@@ -12,6 +12,7 @@ import { searchVerses, MIN_QUERY_LENGTH, MAX_RESULTS } from '@/quran/searchServi
 import { getChapter, VerseRecord } from '@/quran/verseService';
 import { getPageForVerse } from '@/quran/pageService';
 import { QURAN_FONT } from '@/theme/fonts';
+import { scaled } from '@/theme/verseScale';
 import type { AppColorsType } from '@/theme/colors';
 import { useTheme, useThemedStyles } from '@/theme';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS } from '@/theme';
@@ -21,7 +22,8 @@ type NavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function SearchScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { colors } = useTheme();
+  const { colors, verseScale } = useTheme();
+  const verseSize = { fontSize: scaled(FONT_SIZE.lg, verseScale), lineHeight: scaled(36, verseScale) };
   const navigation = useNavigation<NavProp>();
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
@@ -43,7 +45,7 @@ export default function SearchScreen() {
       <Text style={styles.meta}>
         {getChapter(item.s)?.name} · آية {item.v} · صفحة {getPageForVerse(item.s, item.v)}
       </Text>
-      <Text style={styles.verse}>{item.t}</Text>
+      <Text style={[styles.verse, verseSize]}>{item.t}</Text>
     </Pressable>
   );
 

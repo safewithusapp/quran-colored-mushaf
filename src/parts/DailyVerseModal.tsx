@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { getNextDailyVerse, VerseRecord } from '@/quran/dailyVerse';
 import type { AppColorsType } from '@/theme/colors';
-import { useThemedStyles } from '@/theme';
+import { useTheme, useThemedStyles } from '@/theme';
+import { scaled } from '@/theme/verseScale';
 import { FONT_SIZE, FONT_WEIGHT, SPACING, RADIUS, LINE_HEIGHT } from '@/theme';
 
 interface Props {
@@ -25,6 +26,7 @@ export default function DailyVerseModal({
   onOpenInMushaf,
 }: Props) {
   const styles = useThemedStyles(makeStyles);
+  const { verseScale } = useTheme();
   const [verse, setVerse] = useState<VerseRecord | null>(null);
 
   const loadNext = useCallback(() => {
@@ -59,7 +61,7 @@ export default function DailyVerseModal({
         <View style={styles.card}>
           {verse && (
             <>
-              <Text style={styles.verseText}>{verse.t}</Text>
+              <Text style={[styles.verseText, { fontSize: scaled(FONT_SIZE.verse, verseScale), lineHeight: scaled(LINE_HEIGHT.verse, verseScale) }]}>{verse.t}</Text>
               <Pressable onPress={handleOpenPlace}>
                 <Text style={styles.reference}>
                   ﴿سورة {verse.n} - آية {verse.v}﴾

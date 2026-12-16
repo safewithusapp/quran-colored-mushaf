@@ -16,7 +16,9 @@ import type { ThemeMode } from '@/store/settingsService';
 import { createBackupJson, restoreBackupJson } from '@/store/backupService';
 import type { BackupCounts } from '@/store/backupFormat';
 import { saveBackupFile, pickBackupFile } from '@/quran/backupFile';
-import { toArabicNumerals } from '@/theme/fonts';
+import { toArabicNumerals, QURAN_FONT } from '@/theme/fonts';
+import { VERSE_SCALES, scaled } from '@/theme/verseScale';
+import { getVerse } from '@/quran/verseService';
 
 const countsText = (c: BackupCounts) =>
   `${toArabicNumerals(c.highlights)} لون، ${toArabicNumerals(c.notes)} ملاحظة، ${toArabicNumerals(c.bookmarks)} علامة`;
@@ -64,7 +66,9 @@ export const CREDITS: { what: string; source: string; license: string; url: stri
 
 export default function SettingsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { mode, setMode, pureBlack, setPureBlack, colors } = useTheme();
+  const { mode, setMode, pureBlack, setPureBlack, verseScale, setVerseScale, colors } = useTheme();
+  // معاينة الحجم بنص الفاتحة ٢ من النص المفحوص (مو مكتوب باليد)
+  const sample = getVerse(1, 2)?.t ?? '';
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -136,6 +140,31 @@ export default function SettingsScreen() {
           />
         </View>
         <Text style={styles.hint}>تشتغل لما يكون المظهر ليلي، وتريح العين في الظلام.</Text>
+      </View>
+
+      {/* ── حجم خط الآيات ── */}
+      <Text style={styles.sectionTitle}>🔠 حجم خط الآيات</Text>
+      <View style={styles.card}>
+        <View style={styles.segment}>
+          {VERSE_SCALES.map((opt) => {
+            const active = verseScale === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                onPress={() => setVerseScale(opt.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+              >
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{opt.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={[styles.sizeSample, { fontSize: scaled(FONT_SIZE.lg, verseScale), lineHeight: scaled(36, verseScale) }]}>
+          {sample}
+        </Text>
+        <Text style={styles.hint}>يكبّر ويصغّر الآيات في البحث و«آياتي» وآية اليوم. صفحة المصحف سطورها ثابتة مثل المصحف المطبوع.</Text>
       </View>
 
       {/* ── النسخة الاحتياطية ── */}
@@ -210,6 +239,13 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
     padding: SPACING.md,
   },
   segment: { flexDirection: 'row-reverse', gap: SPACING.sm },
+  sizeSample: {
+    fontFamily: QURAN_FONT,
+    color: c.textVerse,
+    textAlign: 'center',
+    writingDirection: 'rtl',
+    marginTop: SPACING.md,
+  },
   segmentBtn: {
     flex: 1,
     alignItems: 'center',
