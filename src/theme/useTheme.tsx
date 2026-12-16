@@ -7,7 +7,8 @@ import { useColorScheme } from 'react-native';
 import { LIGHT_COLORS, DARK_COLORS, PURE_BLACK_COLORS, AppColorsType } from './colors';
 import { FONT_SIZE, FONT_WEIGHT, LINE_HEIGHT, FONT_FAMILY, TEXT_STYLE } from './typography';
 import { SPACING, RADIUS } from './spacing';
-import { getThemeMode, setThemeMode, getPureBlack, setPureBlack as savePureBlack, ThemeMode } from '@/store/settingsService';
+import { getThemeMode, setThemeMode, getPureBlack, setPureBlack as savePureBlack, getVerseScale, setVerseScale as saveVerseScale, ThemeMode } from '@/store/settingsService';
+import { DEFAULT_VERSE_SCALE } from './verseScale';
 
 export interface Theme {
   colors:     AppColorsType;
@@ -24,6 +25,9 @@ export interface Theme {
   /** خلفية سوداء للوضع الليلي */
   pureBlack:  boolean;
   setPureBlack: (on: boolean) => void;
+  /** حجم خط الآيات في البحث و«آياتي» وآية اليوم (١ = عادي) */
+  verseScale: number;
+  setVerseScale: (scale: number) => void;
   /** زر 🌙/☀️: يقلب بين الفاتح والليلي ويحفظ الاختيار */
   toggleDark: () => void;
 }
@@ -38,8 +42,13 @@ interface ModeState {
   setMode: (mode: ThemeMode) => void;
   pureBlack: boolean;
   setPureBlack: (on: boolean) => void;
+  verseScale: number;
+  setVerseScale: (scale: number) => void;
 }
-const ThemeModeContext = createContext<ModeState>({ mode: 'system', setMode: () => {}, pureBlack: false, setPureBlack: () => {} });
+const ThemeModeContext = createContext<ModeState>({
+  mode: 'system', setMode: () => {}, pureBlack: false, setPureBlack: () => {},
+  verseScale: DEFAULT_VERSE_SCALE, setVerseScale: () => {},
+});
 
 /** ألوان الوضع الحالي */
 export function resolveColors(isDark: boolean, pureBlack: boolean): AppColorsType {
@@ -52,10 +61,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('system');
 
   const [pureBlack, setPureBlackState] = useState(false);
+  const [verseScale, setVerseScaleState] = useState(DEFAULT_VERSE_SCALE);
 
   useEffect(() => {
     getThemeMode().then(setModeState);
     getPureBlack().then(setPureBlackState);
+    getVerseScale().then(setVerseScaleState);
   }, []);
 
   const setMode = useCallback((next: ThemeMode) => {
@@ -68,13 +79,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     savePureBlack(on);
   }, []);
 
-  const value = useMemo(() => ({ mode, setMode, pureBlack, setPureBlack }), [mode, setMode, pureBlack, setPureBlack]);
+  const setVerseScale = useCallback((scale: number) => {
+    setVerseScaleState(scale);
+    saveVerseScale(scale);
+  }, []);
+
+  const value = useMemo(
+    () => ({ mode, setMode, pureBlack, setPureBlack, verseScale, setVerseScale }),
+    [mode, setMode, pureBlack, setPureBlack, verseScale, setVerseScale],
+  );
   return <ThemeModeContext.Provider value={value}>{children}</ThemeModeContext.Provider>;
 }
 
 export function useTheme(): Theme {
   const systemScheme = useColorScheme();
-  const { mode, setMode, pureBlack, setPureBlack } = useContext(ThemeModeContext);
+  const { mode, setMode, pureBlack, setPureBlack, verseScale, setVerseScale } = useContext(ThemeModeContext);
   const isDark = resolveIsDark(mode, systemScheme);
 
   return {
@@ -91,6 +110,8 @@ export function useTheme(): Theme {
     setMode,
     pureBlack,
     setPureBlack,
+    verseScale,
+    setVerseScale,
     toggleDark: () => setMode(isDark ? 'light' : 'dark'),
   };
 }
