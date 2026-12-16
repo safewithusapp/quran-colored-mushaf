@@ -2,7 +2,9 @@
  * 🎨 HighlightsScreen — «آياتي»: ثلاث تبويبات
  *   🎨 الملوّنة  → كل الآيات الملوّنة مع تصفية حسب اللون
  *   📝 ملاحظاتي → كل الملاحظات المكتوبة على الآيات
- *   📑 العلامات → الآيات اللي حطيت عليها علامة (الأحدث أولًا)
+ *   📑 العلامات → الآيات اللي حطيت عليها علامة (حسب السورة، أو الأحدث أولًا)
+ *
+ * كل قائمة مقسّمة تحت اسم السورة: «📖 البقرة (٣)»، والسور بترتيب المصحف.
  *
  *  [الكل] [🟡] [🟢] [🔵] ...     ← تصفية حسب اللون (الألوان المستخدمة فقط)
  *  ┃ البقرة · آية ٢٥٥ · صفحة ٤٢
@@ -11,7 +13,7 @@
  * النص من quran-text.json المفحوص، والألوان من جوال المستخدم فقط.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, ListRenderItemInfo } from 'react-native';
+import { View, Text, FlatList, SectionList, Pressable, StyleSheet, ListRenderItemInfo } from 'react-native';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,6 +23,7 @@ import { getAllNotes, VerseNote } from '@/store/notesService';
 import { getAllBookmarks, removeBookmark, VerseBookmark } from '@/store/bookmarkService';
 import { getChapter, getVerse } from '@/quran/verseService';
 import { getPageForVerse } from '@/quran/pageService';
+import { groupBySurah, VerseRef } from '@/quran/verseGroups';
 import { QURAN_FONT, toArabicNumerals } from '@/theme/fonts';
 import { HIGHLIGHT_PALETTE, AppColorsType } from '@/theme/colors';
 import { useThemedStyles } from '@/theme';
@@ -39,6 +42,7 @@ export default function HighlightsScreen() {
   const [items, setItems] = useState<HighlightItem[] | null>(null);
   const [notes, setNotes] = useState<VerseNote[] | null>(null);
   const [bookmarks, setBookmarks] = useState<VerseBookmark[] | null>(null);
+  const [bookmarksBySurah, setBookmarksBySurah] = useState(true);
   const [filter, setFilter] = useState<string | null>(null);
 
   // تتحدث كل ما رجعنا للشاشة (لو لوّن أو كتب ملاحظة في المصحف)
@@ -127,6 +131,25 @@ export default function HighlightsScreen() {
     </Pressable>
   );
 
+  // 📖 قائمة مقسّمة تحت اسم كل سورة
+  function grouped<T extends VerseRef>(data: T[], renderRow: (info: ListRenderItemInfo<T>) => React.ReactElement) {
+    const sections = groupBySurah(data).map((g) => ({ surahId: g.surahId, data: g.data }));
+    return (
+      <SectionList
+        sections={sections}
+        keyExtractor={(x) => `${x.surahId}:${x.verse}`}
+        renderItem={({ item, index }) => renderRow({ item, index } as ListRenderItemInfo<T>)}
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.sectionHeader}>
+            📖 {getChapter(section.surahId)?.name ?? ''} ({toArabicNumerals(section.data.length)})
+          </Text>
+        )}
+        stickySectionHeadersEnabled
+        initialNumToRender={15}
+      />
+    );
+  }
+
   const tabs = (
     <View style={styles.tabs}>
       <TabButton label={`🎨 الملوّنة (${toArabicNumerals(items?.length ?? 0)})`} active={tab === 'colors'} onPress={() => setTab('colors')} />
@@ -144,7 +167,21 @@ export default function HighlightsScreen() {
         {bookmarks.length === 0 ? (
           <Empty icon="📑" title="ما حطيت أي علامة بعد" text="افتح المصحف، اضغط على أي آية، ثم «علامة 📑»، وتلقاها هنا." />
         ) : (
-          <FlatList data={bookmarks} keyExtractor={(x) => `${x.surahId}:${x.verse}`} renderItem={renderBookmark} initialNumToRender={15} />
+          <>
+            <View style={styles.chips}>
+              <Pressable onPress={() => setBookmarksBySurah(true)} style={[styles.chip, bookmarksBySurah && styles.chipActive]} accessibilityState={{ selected: bookmarksBySurah }}>
+                <Text style={styles.chipText}>📖 حسب السورة</Text>
+              </Pressable>
+              <Pressable onPress={() => setBookmarksBySurah(false)} style={[styles.chip, !bookmarksBySurah && styles.chipActive]} accessibilityState={{ selected: !bookmarksBySurah }}>
+                <Text style={styles.chipText}>🕒 الأحدث</Text>
+              </Pressable>
+            </View>
+            {bookmarksBySurah ? (
+              grouped(bookmarks, renderBookmark)
+            ) : (
+              <FlatList data={bookmarks} keyExtractor={(x) => `${x.surahId}:${x.verse}`} renderItem={renderBookmark} initialNumToRender={15} />
+            )}
+          </>
         )}
       </View>
     );
@@ -157,7 +194,7 @@ export default function HighlightsScreen() {
         {notes.length === 0 ? (
           <Empty icon="📝" title="ما كتبت أي ملاحظة بعد" text="افتح المصحف، اضغط على أي آية، ثم «ملاحظة 📝»، وتلقاها هنا." />
         ) : (
-          <FlatList data={notes} keyExtractor={(x) => `${x.surahId}:${x.verse}`} renderItem={renderNote} initialNumToRender={15} />
+          grouped(notes, renderNote)
         )}
       </View>
     );
@@ -189,12 +226,7 @@ export default function HighlightsScreen() {
         ))}
       </View>
 
-      <FlatList
-        data={shown}
-        keyExtractor={(x) => `${x.surahId}:${x.verse}`}
-        renderItem={renderItem}
-        initialNumToRender={15}
-      />
+      {grouped(shown, renderItem)}
     </View>
   );
 }
@@ -271,5 +303,16 @@ const makeStyles = (c: AppColorsType) => StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl },
   emptyIcon: { fontSize: 44, marginBottom: SPACING.md },
   emptyTitle: { fontSize: FONT_SIZE.lg, fontWeight: FONT_WEIGHT.bold, color: c.textDark, marginBottom: SPACING.sm },
+  sectionHeader: {
+    textAlign: 'right',
+    fontSize: FONT_SIZE.md,
+    fontWeight: FONT_WEIGHT.bold,
+    color: c.goldDark,
+    backgroundColor: c.backgroundLight,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.separator,
+  },
   emptyText: { fontSize: FONT_SIZE.md, color: c.textMedium, textAlign: 'center', lineHeight: 26 },
 });
