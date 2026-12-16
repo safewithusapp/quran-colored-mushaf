@@ -83,9 +83,34 @@ for (const w of [300, 360, 1080]) {
 }
 if (pageFromPosition(10, 0, PAGES) !== 1 || pageFromPosition(NaN, 300, PAGES) !== 1) errors.push('الشريط بعرض صفر أو مكان غلط ما يرجع صفحة ١');
 
+// ٥) «آياتي» مقسّمة حسب السورة: كل آية تطلع مرة وحدة، تحت سورتها، بالترتيب
+const gSource = ts.transpileModule(read('src/quran/verseGroups.ts'), {
+  compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const { groupBySurah } = await import('data:text/javascript;base64,' + Buffer.from(gSource).toString('base64'));
+const allRefs = JSON.parse(read('src/quran/data/quran-text.json')).map((r) => ({ surahId: r.s, verse: r.v }));
+// نخلطها بترتيب ثابت (مو عشوائي) عشان الفحص يطلع نفس النتيجة كل مرة
+const mixed = allRefs.map((x, i) => ({ x, k: (i * 7919) % allRefs.length })).sort((a, b) => a.k - b.k).map((o) => o.x);
+const groups = groupBySurah(mixed);
+if (groups.length !== 114) errors.push(`التجميع: ${groups.length} سورة بدل ١١٤`);
+let seen = 0;
+groups.forEach((g, i) => {
+  if (g.surahId !== i + 1) errors.push(`التجميع: السورة رقم ${i + 1} جت ${g.surahId}`);
+  g.data.forEach((x, j) => {
+    seen++;
+    if (x.surahId !== g.surahId) errors.push(`التجميع: آية ${x.surahId}:${x.verse} تحت سورة ${g.surahId}`);
+    if (x.verse !== j + 1) errors.push(`التجميع: سورة ${g.surahId} الآية رقم ${j + 1} جت ${x.verse}`);
+  });
+});
+if (seen !== allRefs.length) errors.push(`التجميع: ${seen} آية بدل ${allRefs.length}`);
+if (groupBySurah([]).length !== 0) errors.push('التجميع: قائمة فاضية طلع فيها سور');
+const before = JSON.stringify(mixed.slice(0, 50));
+groupBySurah(mixed);
+if (JSON.stringify(mixed.slice(0, 50)) !== before) errors.push('التجميع غيّر ترتيب القائمة الأصلية');
+
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في البحث:`);
   for (const e of errors.slice(0, 30)) console.error(` - ${e}`);
   process.exit(1);
 }
-console.log(`✅ البحث سليم: ${Object.keys(MUST_FIND).length} عبارة معروفة تلقى آياتها، وكل آية من ٦٢٣٦ تلقى نفسها، و«انتقل لآية» يوصل لكل آية، وشريط الصفحات يوصل لكل صفحة`);
+console.log(`✅ البحث سليم: ${Object.keys(MUST_FIND).length} عبارة معروفة تلقى آياتها، وكل آية من ٦٢٣٦ تلقى نفسها، و«انتقل لآية» يوصل لكل آية، وشريط الصفحات يوصل لكل صفحة، و«آياتي» تتجمع تحت سورها صح`);
