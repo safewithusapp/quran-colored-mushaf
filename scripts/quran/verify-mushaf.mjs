@@ -2,6 +2,7 @@
 // الاستخدام: npm run quran:verify (يشتغل بعد فحص النص)
 import { readFileSync } from 'node:fs';
 import { buildMushafFiles } from './mushaf-source.mjs';
+import ts from 'typescript';
 
 const ROOT = new URL('../../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
@@ -42,9 +43,55 @@ for (const [juz, s, v] of juzTable) {
   if (!firstPage || versePage !== firstPage) fail(`الجزء ${juz} يبدأ عند ${s}:${v} (صفحة ${versePage}) لكن صفحاته تبدأ من ${firstPage}`);
 }
 
+// ٤) وضع «النص 🔠»: كل صفحة من ٦٠٤ تعرض بالضبط الآيات اللي تبدأ فيها في صفحة المصحف نفسها
+//    (نحسبها من بيانات الصفحات المضمّنة engine.json مباشرة، مو من pages.json)
+const tSource = ts.transpileModule(read('src/quran/pageText.ts'), {
+  compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const { buildPageIndex, pageSections, needsBasmalaHeader } = await import(
+  'data:text/javascript;base64,' + Buffer.from(tSource).toString('base64')
+);
+const engine = JSON.parse(read('src/quran/mushaf/engine.json'));
+const appearsOn = new Map(); // "سورة:آية" → كل الصفحات اللي تظهر فيها
+for (const raw of engine.shards) {
+  for (const [suraIdx, entryIdx, page] of JSON.parse(raw).d) {
+    if (entryIdx < 2) continue;
+    const key = `${suraIdx + 1}:${entryIdx - 1}`;
+    if (!appearsOn.has(key)) appearsOn.set(key, new Set());
+    appearsOn.get(key).add(page);
+  }
+}
+const pageIndex = buildPageIndex(verses, pages.versePage, pages.totalPages);
+if (pageIndex.length !== 604) fail(`وضع النص فيه ${pageIndex.length} صفحة بدل ٦٠٤`);
+const shown = new Map();
+let order = 0;
+pageIndex.forEach((list, i) => {
+  const page = i + 1;
+  if (list.length === 0) fail(`وضع النص: صفحة ${page} فاضية`);
+  for (const x of list) {
+    const key = `${x.s}:${x.v}`;
+    if (shown.has(key)) fail(`وضع النص: الآية ${key} مكررة في صفحة ${shown.get(key)} و ${page}`);
+    shown.set(key, page);
+    if (verses[order] !== x) fail(`وضع النص: صفحة ${page} الترتيب غلط عند ${key}`);
+    order++;
+    const on = appearsOn.get(key);
+    if (!on || !on.has(page)) fail(`وضع النص: الآية ${key} في صفحة ${page} لكنها مو موجودة في صفحة المصحف ${page}`);
+    else if (Math.min(...on) !== page) fail(`وضع النص: الآية ${key} تبدأ في صفحة ${Math.min(...on)} مو ${page}`);
+  }
+  // اسم السورة والبسملة: قبل أول آية من السورة بس
+  for (const sec of pageSections(list)) {
+    if (sec.startsSurah !== (sec.verses[0].v === 1)) fail(`وضع النص: صفحة ${page} بداية سورة ${sec.surahId} غلط`);
+    if (sec.verses.some((x) => x.s !== sec.surahId)) fail(`وضع النص: صفحة ${page} آية من سورة ثانية تحت ${sec.surahId}`);
+  }
+});
+if (shown.size !== verses.length) fail(`وضع النص يعرض ${shown.size} آية بدل ${verses.length}`);
+for (const key of appearsOn.keys()) if (!shown.has(key)) fail(`وضع النص: الآية ${key} في صفحات المصحف وما تطلع في النص`);
+if (needsBasmalaHeader(1) || needsBasmalaHeader(9) || !needsBasmalaHeader(2) || !needsBasmalaHeader(114))
+  fail('وضع النص: البسملة فوق السورة غلط (الفاتحة بسملتها آية ١، والتوبة بدون بسملة)');
+
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في صفحات المصحف:`);
   for (const e of errors.slice(0, 50)) console.error(` - ${e}`);
   process.exit(1);
 }
-console.log('✅ صفحات المصحف سليمة: ٦٠٤ صفحة مضمّنة في التطبيق، تطابق المصدر بايتًا ببايت');
+console.log('✅ صفحات المصحف سليمة: ٦٠٤ صفحة مضمّنة في التطبيق، تطابق المصدر بايتًا ببايت، ووضع «النص» يعرض آيات كل صفحة بالضبط');

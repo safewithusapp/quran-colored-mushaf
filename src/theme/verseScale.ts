@@ -1,28 +1,42 @@
 /**
- * 🔠 verseScale — حجم خط الآيات (يكبّر ويصغّر النص في البحث و«آياتي» وآية اليوم)
+ * 🔠 verseScale — حجم خط الآيات: المستخدم يختار الحجم اللي يبغاه
  *
- *  [صغير] [عادي] [كبير] [أكبر] [الأكبر]
- *   ٨٥٪    ١٠٠٪    ١١٥٪    ١٣٠٪     ١٥٠٪
+ *   [أ−]   ١١٥٪   [أ+]     ← كل ضغطة تكبّر أو تصغّر ٥٪، من ٧٠٪ إلى ٢٥٠٪
  *
- * صفحة المصحف نفسها ما تتأثر: سطورها ثابتة مثل المصحف المطبوع.
+ * يكبّر الآيات في وضع «النص 🔠» داخل المصحف، والبحث، و«آياتي»، وآية اليوم.
+ * صفحة المصحف المطبوعة نفسها ما تتأثر: سطورها ثابتة مثل المصحف الورقي.
  * محفوظ في الجوال: settings:verseScale -> '1.15' مثلًا
  */
 
-export const VERSE_SCALES = [
-  { value: 0.85, label: 'صغير' },
-  { value: 1, label: 'عادي' },
-  { value: 1.15, label: 'كبير' },
-  { value: 1.3, label: 'أكبر' },
-  { value: 1.5, label: 'الأكبر' },
-] as const;
-
+export const MIN_VERSE_SCALE = 0.7;
+export const MAX_VERSE_SCALE = 2.5;
+export const VERSE_SCALE_STEP = 0.05;
 export const DEFAULT_VERSE_SCALE = 1;
 
-/** يقرأ القيمة المحفوظة؛ أي قيمة مو من القائمة = عادي */
+/** يقرّب لأقرب ٥٪ ويحصر بين الأصغر والأكبر */
+export function clampVerseScale(scale: number): number {
+  if (!Number.isFinite(scale)) return DEFAULT_VERSE_SCALE;
+  const snapped = Math.round(scale / VERSE_SCALE_STEP) * VERSE_SCALE_STEP;
+  const clamped = Math.min(MAX_VERSE_SCALE, Math.max(MIN_VERSE_SCALE, snapped));
+  return Math.round(clamped * 100) / 100;
+}
+
+/** يقرأ القيمة المحفوظة؛ أي قيمة غريبة أو فاضية = عادي */
 export function parseVerseScale(raw: string | null): number {
-  if (raw === null) return DEFAULT_VERSE_SCALE;
+  if (raw === null || raw.trim() === '') return DEFAULT_VERSE_SCALE;
   const n = Number(raw);
-  return VERSE_SCALES.some((s) => s.value === n) ? n : DEFAULT_VERSE_SCALE;
+  if (!Number.isFinite(n) || n < MIN_VERSE_SCALE || n > MAX_VERSE_SCALE) return DEFAULT_VERSE_SCALE;
+  return clampVerseScale(n);
+}
+
+/** ضغطة «أ+» (dir = 1) أو «أ−» (dir = -1) */
+export function stepVerseScale(scale: number, dir: 1 | -1): number {
+  return clampVerseScale(clampVerseScale(scale) + dir * VERSE_SCALE_STEP);
+}
+
+/** النسبة المئوية للعرض: 1.15 → 115 */
+export function scalePercent(scale: number): number {
+  return Math.round(clampVerseScale(scale) * 100);
 }
 
 /** الحجم بعد التكبير، رقم صحيح عشان النص يطلع واضح */

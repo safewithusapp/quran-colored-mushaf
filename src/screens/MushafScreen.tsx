@@ -34,6 +34,8 @@ import { toArabicNumerals } from '@/theme/fonts';
 import { loadAllHighlights, saveHighlight, clearHighlight } from '@/store/highlightService';
 import { getKhatmah, setKhatmah, clearKhatmah, setLastPage, KhatmahMark } from '@/store/readingService';
 import { useTheme } from '@/theme';
+import PageTextView from '@/parts/PageTextView';
+import { getTextMode, setTextMode as saveTextMode } from '@/store/settingsService';
 import type { RootStackParamList } from '@/navigation/AppNavigator';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
@@ -69,7 +71,18 @@ export default function MushafScreen() {
   const jumpTo = useCallback((target: number, from: number) => {
     setReturnPage(from);
     setGoTo(target);
+    setPage(clampPage(target)); // وضع «النص» ما فيه صفحة مصحف ترد برقم الصفحة، فنحدّثه هنا
   }, []);
+
+  // 🔠 وضع «النص»: آيات نفس الصفحة بالحجم اللي يختاره القارئ (صفحة المصحف تبقى مثل ما هي)
+  const [textMode, setTextModeState] = useState(false);
+  useEffect(() => { getTextMode().then(setTextModeState); }, []);
+  const toggleTextMode = useCallback(() => {
+    const next = !textMode;
+    setTextModeState(next);
+    saveTextMode(next);
+    if (!next) setGoTo(page); // نرجع لصفحة المصحف على نفس الصفحة اللي كنت تقرأها
+  }, [textMode, page]);
 
   // 📑 رسالة قصيرة بعد إضافة/إزالة علامة (تختفي بعد ثانيتين)
   const [toast, setToast] = useState<string | null>(null);
@@ -161,30 +174,47 @@ export default function MushafScreen() {
         onBack={() => navigation.goBack()}
         bookmarked={khatmah?.page === page}
         onBookmark={toggleKhatmah}
+        textMode={textMode}
+        onToggleText={toggleTextMode}
       />
 
-      <MushafView
-        initialPage={initialPage}
-        totalPages={TOTAL_PAGES}
-        theme={readerTheme}
-        colors={highlights}
-        goToPage={goTo}
-        onPageChange={setPage}
-        onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
-        notes={noteKeys}
-        onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
-        onBookmarkRequest={handleBookmark}
-        onCopyText={(text) => {
-          Clipboard.setStringAsync(text)
-            .then(() => setToast('📋 نُسخت الآية'))
-            .catch(() => setToast('ما قدرنا ننسخ الآية، جرّب مرة ثانية'));
-        }}
-        onShareImage={(fileName, dataUrl) => {
-          shareVerseImage(fileName, dataUrl).catch(() =>
-            Alert.alert('ما قدرنا نشارك الصورة', 'جرّب مرة ثانية'),
-          );
-        }}
-      />
+      {/* صفحة المصحف تبقى بمقاسها تحت وضع «النص»، عشان ترجع لها على طول وبنفس حجمها */}
+      <View style={styles.pageArea}>
+        <MushafView
+          initialPage={initialPage}
+          totalPages={TOTAL_PAGES}
+          theme={readerTheme}
+          colors={highlights}
+          goToPage={goTo}
+          onPageChange={setPage}
+          onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
+          notes={noteKeys}
+          onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
+          onBookmarkRequest={handleBookmark}
+          onCopyText={(text) => {
+            Clipboard.setStringAsync(text)
+              .then(() => setToast('📋 نُسخت الآية'))
+              .catch(() => setToast('ما قدرنا ننسخ الآية، جرّب مرة ثانية'));
+          }}
+          onShareImage={(fileName, dataUrl) => {
+            shareVerseImage(fileName, dataUrl).catch(() =>
+              Alert.alert('ما قدرنا نشارك الصورة', 'جرّب مرة ثانية'),
+            );
+          }}
+        />
+        {textMode && (
+          <View style={StyleSheet.absoluteFill}>
+            <PageTextView
+              page={page}
+              totalPages={TOTAL_PAGES}
+              highlights={highlights}
+              notes={noteKeys}
+              onVersePress={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
+              onPageChange={(p) => setPage(clampPage(p))}
+            />
+          </View>
+        )}
+      </View>
 
       {noteFor === null && selected === null && (
         <PageScrubber
@@ -235,6 +265,7 @@ export default function MushafScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  pageArea: { flex: 1 },
   cancel: { alignSelf: 'flex-start', paddingHorizontal: 16, paddingTop: 10 },
   toast: {
     position: 'absolute', bottom: 40, alignSelf: 'center', maxWidth: '90%',
