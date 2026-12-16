@@ -17,7 +17,8 @@ import { createBackupJson, restoreBackupJson } from '@/store/backupService';
 import type { BackupCounts } from '@/store/backupFormat';
 import { saveBackupFile, pickBackupFile } from '@/quran/backupFile';
 import { toArabicNumerals, QURAN_FONT } from '@/theme/fonts';
-import { VERSE_SCALES, scaled } from '@/theme/verseScale';
+import { scaled } from '@/theme/verseScale';
+import FontSizeStepper from '@/parts/FontSizeStepper';
 import { getVerse } from '@/quran/verseService';
 
 const countsText = (c: BackupCounts) =>
@@ -66,7 +67,7 @@ export const CREDITS: { what: string; source: string; license: string; url: stri
 
 export default function SettingsScreen() {
   const styles = useThemedStyles(makeStyles);
-  const { mode, setMode, pureBlack, setPureBlack, verseScale, setVerseScale, colors } = useTheme();
+  const { mode, setMode, pureBlack, setPureBlack, verseScale, colors } = useTheme();
   // معاينة الحجم بنص الفاتحة ٢ من النص المفحوص (مو مكتوب باليد)
   const sample = getVerse(1, 2)?.t ?? '';
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
@@ -145,26 +146,11 @@ export default function SettingsScreen() {
       {/* ── حجم خط الآيات ── */}
       <Text style={styles.sectionTitle}>🔠 حجم خط الآيات</Text>
       <View style={styles.card}>
-        <View style={styles.segment}>
-          {VERSE_SCALES.map((opt) => {
-            const active = verseScale === opt.value;
-            return (
-              <Pressable
-                key={opt.value}
-                onPress={() => setVerseScale(opt.value)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-              >
-                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{opt.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <FontSizeStepper />
         <Text style={[styles.sizeSample, { fontSize: scaled(FONT_SIZE.lg, verseScale), lineHeight: scaled(36, verseScale) }]}>
           {sample}
         </Text>
-        <Text style={styles.hint}>يكبّر ويصغّر الآيات في البحث و«آياتي» وآية اليوم. صفحة المصحف سطورها ثابتة مثل المصحف المطبوع.</Text>
+        <Text style={styles.hint}>اختر الحجم اللي يريحك. يتغيّر في وضع «🔠 النص» داخل المصحف، والبحث، و«آياتي»، وآية اليوم. صفحة المصحف نفسها سطورها ثابتة مثل المطبوع.</Text>
       </View>
 
       {/* ── النسخة الاحتياطية ── */}

@@ -12,6 +12,10 @@ interface Props {
   bookmarked?: boolean;
   /** زر 🔖: يضع علامة الختمة على الصفحة الحالية أو يشيلها */
   onBookmark?: () => void;
+  /** هل وضع «النص 🔠» شغّال؟ */
+  textMode?: boolean;
+  /** زر يبدّل بين صفحة المصحف ووضع «النص 🔠» */
+  onToggleText?: () => void;
 }
 
 /**
@@ -20,7 +24,7 @@ interface Props {
  *   يمين → "الجزء الثالث"   |   يسار → "آل عمران"
  * مع زر رجوع واضح في أقصى اليسار
  */
-export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bookmarked, onBookmark }: Props) {
+export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bookmarked, onBookmark, textMode, onToggleText }: Props) {
   const theme = useTheme();
   const { colors, spacing, fontSize } = theme;
 
@@ -64,6 +68,19 @@ export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bo
 
       {/* الوضع الليلي 🌙 / ☀️ */}
       <ThemeToggle style={styles.themeBtn} />
+
+      {/* صفحة المصحف 📖 أو النص بالحجم اللي تختاره 🔠 */}
+      {onToggleText && (
+        <Pressable
+          onPress={onToggleText}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={textMode ? 'ارجع لصفحة المصحف' : 'اعرض الآيات نص بحجم خط تختاره'}
+          style={({ pressed }: { pressed: boolean }) => [styles.modeBtn, { borderColor: colors.gold }, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={[styles.modeText, { color: colors.textDark }]}>{textMode ? '📖 الصفحة' : '🔠 النص'}</Text>
+        </Pressable>
+      )}
 
       {/* علامة الختمة */}
       {onBookmark && (
@@ -131,6 +148,15 @@ const styles = StyleSheet.create({
   },
   themeBtn: {
     marginLeft: 'auto',
+  },
+  modeBtn: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  modeText: {
+    fontSize: 13,
   },
   bookmarkBtn: {
     paddingHorizontal: 4,

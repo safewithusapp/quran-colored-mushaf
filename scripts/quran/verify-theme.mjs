@@ -32,22 +32,28 @@ for (const [name, c] of Object.entries({ LIGHT_COLORS, DARK_COLORS, PURE_BLACK_C
 }
 for (const k of ['background', 'backgroundLight']) if (PURE_BLACK_COLORS[k] !== '#000000') errors.push(`الخلفية السوداء: ${k} مو أسود`);
 
-// 🔠 حجم خط الآيات: القيم المحفوظة الغلط ترجع «عادي»، والأحجام مرتبة من الأصغر للأكبر
+// 🔠 حجم خط الآيات: المستخدم يختار أي حجم من ٧٠٪ إلى ٢٥٠٪، والقيم الغلط ترجع «عادي»
 const vSource = ts.transpileModule(readFileSync(new URL('src/theme/verseScale.ts', ROOT), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
 }).outputText;
-const { VERSE_SCALES, DEFAULT_VERSE_SCALE, parseVerseScale, scaled } = await import(
-  'data:text/javascript;base64,' + Buffer.from(vSource).toString('base64')
-);
-if (!VERSE_SCALES.some((s) => s.value === DEFAULT_VERSE_SCALE)) errors.push('الحجم العادي مو من الأحجام');
-VERSE_SCALES.forEach((s, i) => {
-  if (parseVerseScale(String(s.value)) !== s.value) errors.push(`الحجم ${s.value} ما يرجع لنفسه بعد الحفظ`);
-  if (i > 0 && !(s.value > VERSE_SCALES[i - 1].value)) errors.push('الأحجام مو مرتبة من الأصغر للأكبر');
-  if (!(s.value >= 0.8 && s.value <= 1.6)) errors.push(`الحجم ${s.value} صغير أو كبير مرة`);
-});
-for (const bad of [null, '', 'abc', '2', '0', '-1', '1.2', 'NaN', 'Infinity', ' 1.15 x'])
-  if (parseVerseScale(bad) !== DEFAULT_VERSE_SCALE) errors.push(`قيمة محفوظة غلط «${bad}» ما رجعت للعادي`);
-if (scaled(18, 1) !== 18 || scaled(18, 1.5) !== 27 || !Number.isInteger(scaled(18, 1.15))) errors.push('حساب الحجم غلط');
+const V = await import('data:text/javascript;base64,' + Buffer.from(vSource).toString('base64'));
+if (V.parseVerseScale(String(V.DEFAULT_VERSE_SCALE)) !== 1) errors.push('الحجم العادي مو ١٠٠٪');
+// نمشي بالأزرار من الأصغر للأكبر: كل ضغطة ٥٪ بالضبط، وكل حجم يتحفظ ويرجع نفسه
+let sc = V.MIN_VERSE_SCALE, steps = 0;
+while (sc < V.MAX_VERSE_SCALE && steps < 100) {
+  const next = V.stepVerseScale(sc, 1);
+  if (V.scalePercent(next) - V.scalePercent(sc) !== 5) errors.push(`أ+ من ${V.scalePercent(sc)}٪ راحت ${V.scalePercent(next)}٪`);
+  if (V.parseVerseScale(String(next)) !== next) errors.push(`الحجم ${next} ما يرجع لنفسه بعد الحفظ`);
+  if (V.stepVerseScale(next, -1) !== sc) errors.push(`أ− من ${V.scalePercent(next)}٪ ما رجعت ${V.scalePercent(sc)}٪`);
+  sc = next; steps++;
+}
+if (steps !== 36) errors.push(`عدد الأحجام ${steps + 1} بدل ٣٧ (٧٠٪ إلى ٢٥٠٪)`);
+if (V.stepVerseScale(V.MAX_VERSE_SCALE, 1) !== V.MAX_VERSE_SCALE) errors.push('أ+ عدّت الأكبر');
+if (V.stepVerseScale(V.MIN_VERSE_SCALE, -1) !== V.MIN_VERSE_SCALE) errors.push('أ− نزلت تحت الأصغر');
+for (const bad of [null, '', '   ', 'abc', '3', '0', '-1', '0.5', 'NaN', 'Infinity', ' 1.15 x'])
+  if (V.parseVerseScale(bad) !== V.DEFAULT_VERSE_SCALE) errors.push(`قيمة محفوظة غلط «${bad}» ما رجعت للعادي`);
+if (V.parseVerseScale('1.17') !== 1.15) errors.push('القيمة 1.17 ما تقرّبت لـ ١١٥٪');
+if (V.scaled(18, 1) !== 18 || V.scaled(18, 1.5) !== 27 || !Number.isInteger(V.scaled(18, 1.15))) errors.push('حساب الحجم غلط');
 
 if (errors.length) {
   console.error(`❌ الألوان فيها ${errors.length} مشكلة:`);
