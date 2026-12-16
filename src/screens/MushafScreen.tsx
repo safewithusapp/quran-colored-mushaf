@@ -24,6 +24,7 @@ import { TOTAL_PAGES, clampPage, getPageForVerse, getSurahForPage, getJuzForPage
 import ColorPickerSheet from '@/parts/ColorPickerSheet';
 import ReaderHeader from '@/parts/ReaderHeader';
 import NoteSheet from '@/parts/NoteSheet';
+import PageScrubber from '@/parts/PageScrubber';
 import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
 import { shareVerseImage } from '@/quran/shareImage';
 import { toggleBookmark } from '@/store/bookmarkService';
@@ -56,6 +57,19 @@ export default function MushafScreen() {
   const [selected, setSelected] = useState<{ sura: number; aya: number } | null>(null);
 
   const [khatmah, setKhatmahMark] = useState<KhatmahMark | null>(null);
+
+  // 🎚️ شريط الصفحات: الانتقال لصفحة، وزر ↩ يرجع للصفحة اللي كنت فيها قبل آخر انتقال
+  const [goTo, setGoTo] = useState<number | undefined>(undefined);
+  const [returnPage, setReturnPage] = useState<number | null>(null);
+  useEffect(() => {
+    if (goTo === undefined) return;
+    const t = setTimeout(() => setGoTo(undefined), 0); // عشان نقدر نطلب نفس الصفحة مرة ثانية
+    return () => clearTimeout(t);
+  }, [goTo]);
+  const jumpTo = useCallback((target: number, from: number) => {
+    setReturnPage(from);
+    setGoTo(target);
+  }, []);
 
   // 📑 رسالة قصيرة بعد إضافة/إزالة علامة (تختفي بعد ثانيتين)
   const [toast, setToast] = useState<string | null>(null);
@@ -154,6 +168,7 @@ export default function MushafScreen() {
         totalPages={TOTAL_PAGES}
         theme={readerTheme}
         colors={highlights}
+        goToPage={goTo}
         onPageChange={setPage}
         onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
         notes={noteKeys}
@@ -170,6 +185,17 @@ export default function MushafScreen() {
           );
         }}
       />
+
+      {noteFor === null && selected === null && (
+        <PageScrubber
+          page={page}
+          totalPages={TOTAL_PAGES}
+          surahNameForPage={(p) => getChapter(getSurahForPage(p))?.name ?? ''}
+          onSeek={(target) => jumpTo(target, page)}
+          returnPage={returnPage}
+          onReturn={() => returnPage !== null && jumpTo(returnPage, page)}
+        />
+      )}
 
       {noteFor !== null && (
         <NoteSheet
