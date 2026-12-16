@@ -62,9 +62,30 @@ for (const x of verses) {
 for (const [a, b] of [['0', '1'], ['115', '1'], ['1', '8'], ['2', '287'], ['114', '0'], ['', '1'], ['1', ''], ['x', '1'], ['1', '1.5'], ['-1', '1'], ['1', '١x']])
   if (resolveVerseJump(a, b, counts) !== null) errors.push(`انتقل لآية قبل رقم خطأ: ${a}:${b}`);
 
+// 🎚️ شريط الصفحات: كل صفحة لها مكان وترجع لنفسها، وأطراف الشريط = صفحة ١ يمين وآخر صفحة يسار
+const sSource = ts.transpileModule(read('src/quran/pageScrub.ts'), {
+  compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const { pageFromPosition, positionFromPage } = await import('data:text/javascript;base64,' + Buffer.from(sSource).toString('base64'));
+const PAGES = JSON.parse(read('src/quran/data/pages.json')).totalPages;
+for (const w of [300, 360, 1080]) {
+  if (pageFromPosition(w, w, PAGES) !== 1) errors.push(`الشريط ${w}: أقصى اليمين مو صفحة ١`);
+  if (pageFromPosition(0, w, PAGES) !== PAGES) errors.push(`الشريط ${w}: أقصى اليسار مو آخر صفحة`);
+  if (pageFromPosition(-50, w, PAGES) !== PAGES || pageFromPosition(w + 50, w, PAGES) !== 1) errors.push(`الشريط ${w}: خارج الشريط ما ينحصر`);
+  let prev = PAGES + 1;
+  for (let x = 0; x <= w; x++) {
+    const p = pageFromPosition(x, w, PAGES);
+    if (p > prev) errors.push(`الشريط ${w}: الصفحات مو مرتبة عند ${x}`);
+    prev = p;
+  }
+  for (let p = 1; p <= PAGES; p++)
+    if (pageFromPosition(positionFromPage(p, w, PAGES), w, PAGES) !== p) errors.push(`الشريط ${w}: الصفحة ${p} ما ترجع لنفسها`);
+}
+if (pageFromPosition(10, 0, PAGES) !== 1 || pageFromPosition(NaN, 300, PAGES) !== 1) errors.push('الشريط بعرض صفر أو مكان غلط ما يرجع صفحة ١');
+
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في البحث:`);
   for (const e of errors.slice(0, 30)) console.error(` - ${e}`);
   process.exit(1);
 }
-console.log(`✅ البحث سليم: ${Object.keys(MUST_FIND).length} عبارة معروفة تلقى آياتها، وكل آية من ٦٢٣٦ تلقى نفسها، و«انتقل لآية» يوصل لكل آية`);
+console.log(`✅ البحث سليم: ${Object.keys(MUST_FIND).length} عبارة معروفة تلقى آياتها، وكل آية من ٦٢٣٦ تلقى نفسها، و«انتقل لآية» يوصل لكل آية، وشريط الصفحات يوصل لكل صفحة`);
