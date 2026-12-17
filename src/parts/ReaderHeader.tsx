@@ -16,6 +16,10 @@ interface Props {
   textMode?: boolean;
   /** زر يبدّل بين صفحة المصحف ووضع «النص 🔠» */
   onToggleText?: () => void;
+  /** زر 🎀 يفتح «الفواصل» */
+  onRibbons?: () => void;
+  /** ألوان الفواصل اللي على هذي الصفحة (تبان نقاط صغيرة جنب 🎀) */
+  ribbonColorsHere?: string[];
 }
 
 /**
@@ -24,7 +28,7 @@ interface Props {
  *   يمين → "الجزء الثالث"   |   يسار → "آل عمران"
  * مع زر رجوع واضح في أقصى اليسار
  */
-export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bookmarked, onBookmark, textMode, onToggleText }: Props) {
+export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bookmarked, onBookmark, textMode, onToggleText, onRibbons, ribbonColorsHere }: Props) {
   const theme = useTheme();
   const { colors, spacing, fontSize } = theme;
 
@@ -82,6 +86,26 @@ export default function ReaderHeader({ surahName, juzNumber, juzName, onBack, bo
         </Pressable>
       )}
 
+      {/* 🎀 الفواصل */}
+      {onRibbons && (
+        <Pressable
+          onPress={onRibbons}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={ribbonColorsHere?.length ? 'الفواصل، فيه فاصل على هذي الصفحة' : 'الفواصل'}
+          style={({ pressed }: { pressed: boolean }) => [styles.ribbonBtn, pressed && { opacity: 0.6 }]}
+        >
+          <Text style={styles.bookmarkIcon}>🎀</Text>
+          {!!ribbonColorsHere?.length && (
+            <View style={styles.ribbonDots}>
+              {ribbonColorsHere.map((c) => (
+                <View key={c} style={[styles.ribbonDot, { backgroundColor: c }]} />
+              ))}
+            </View>
+          )}
+        </Pressable>
+      )}
+
       {/* علامة الختمة */}
       {onBookmark && (
         <Pressable
@@ -125,6 +149,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 8,
   },
+  ribbonBtn: { alignItems: 'center' },
+  ribbonDots: { flexDirection: 'row', gap: 2, marginTop: 1 },
+  ribbonDot: { width: 5, height: 5, borderRadius: 2.5 },
   backBtn: {
     paddingHorizontal: 4,
     marginRight: 4,

@@ -1,6 +1,6 @@
 /**
  * 💾 backupService — إنشاء النسخة الاحتياطية واستعادتها
- * الألوان + الملاحظات + العلامات، من جوال القارئ لملف، ومن الملف للجوال.
+ * الألوان + الملاحظات + العلامات + الفواصل 🎀، من جوال القارئ لملف، ومن الملف للجوال.
  * الاستعادة تضيف اللي في الملف، وما تمسح أي شي ثاني موجود في الجوال.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,7 +15,7 @@ export async function createBackupJson(): Promise<{ json: string; counts: Backup
   const stored = keys.length ? await AsyncStorage.multiGet(keys) : [];
   const json = buildBackup(stored as [string, string | null][], new Date().toISOString(), VERSE_COUNTS);
   const parsed = parseBackup(json, VERSE_COUNTS);
-  return { json, counts: parsed.ok ? parsed.counts : { highlights: 0, notes: 0, bookmarks: 0 } };
+  return { json, counts: parsed.ok ? parsed.counts : { highlights: 0, notes: 0, bookmarks: 0, ribbons: 0 } };
 }
 
 /** يستعيد ملف نسخة احتياطية */

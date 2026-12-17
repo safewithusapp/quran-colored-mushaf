@@ -25,6 +25,9 @@ import ColorPickerSheet from '@/parts/ColorPickerSheet';
 import ReaderHeader from '@/parts/ReaderHeader';
 import NoteSheet from '@/parts/NoteSheet';
 import PageScrubber from '@/parts/PageScrubber';
+import RibbonSheet from '@/parts/RibbonSheet';
+import { RIBBONS, RibbonId, ribbonsOnPage } from '@/store/ribbons';
+import { RibbonMarks, clearRibbon, getRibbons, setRibbon } from '@/store/ribbonService';
 import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
 import { shareVerseImage } from '@/quran/shareImage';
 import { toggleBookmark } from '@/store/bookmarkService';
@@ -83,6 +86,29 @@ export default function MushafScreen() {
     saveTextMode(next);
     if (!next) setGoTo(page); // نرجع لصفحة المصحف على نفس الصفحة اللي كنت تقرأها
   }, [textMode, page]);
+
+  // 🎀 الفواصل: أربع شرائط ملوّنة، كل وحدة على صفحة
+  const [ribbons, setRibbons] = useState<RibbonMarks | null>(null);
+  const [showRibbons, setShowRibbons] = useState(false);
+  useEffect(() => { getRibbons().then(setRibbons); }, []);
+  const ribbonColorsHere = useMemo(
+    () => (ribbons ? ribbonsOnPage(ribbons, page).map((id) => RIBBONS.find((r) => r.id === id)!.color) : []),
+    [ribbons, page],
+  );
+  const placeRibbon = useCallback(async (id: RibbonId) => {
+    await setRibbon(id, page);
+    setRibbons(await getRibbons());
+  }, [page]);
+  const removeRibbon = useCallback(async (id: RibbonId) => {
+    await clearRibbon(id);
+    setRibbons(await getRibbons());
+  }, []);
+  const goToRibbon = useCallback((id: RibbonId) => {
+    const target = ribbons?.[id]?.page;
+    if (!target) return;
+    setShowRibbons(false);
+    jumpTo(target, page);
+  }, [ribbons, page, jumpTo]);
 
   // 📑 رسالة قصيرة بعد إضافة/إزالة علامة (تختفي بعد ثانيتين)
   const [toast, setToast] = useState<string | null>(null);
@@ -176,6 +202,8 @@ export default function MushafScreen() {
         onBookmark={toggleKhatmah}
         textMode={textMode}
         onToggleText={toggleTextMode}
+        onRibbons={() => { setSelected(null); setNoteFor(null); setShowRibbons((v) => !v); }}
+        ribbonColorsHere={ribbonColorsHere}
       />
 
       {/* صفحة المصحف تبقى بمقاسها تحت وضع «النص»، عشان ترجع لها على طول وبنفس حجمها */}
@@ -187,9 +215,9 @@ export default function MushafScreen() {
           colors={highlights}
           goToPage={goTo}
           onPageChange={setPage}
-          onColorRequest={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
+          onColorRequest={(sura, aya) => { setNoteFor(null); setShowRibbons(false); setSelected({ sura, aya }); }}
           notes={noteKeys}
-          onNoteRequest={(sura, aya) => { setSelected(null); setNoteFor({ sura, aya }); }}
+          onNoteRequest={(sura, aya) => { setSelected(null); setShowRibbons(false); setNoteFor({ sura, aya }); }}
           onBookmarkRequest={handleBookmark}
           onCopyText={(text) => {
             Clipboard.setStringAsync(text)
@@ -209,14 +237,26 @@ export default function MushafScreen() {
               totalPages={TOTAL_PAGES}
               highlights={highlights}
               notes={noteKeys}
-              onVersePress={(sura, aya) => { setNoteFor(null); setSelected({ sura, aya }); }}
+              onVersePress={(sura, aya) => { setNoteFor(null); setShowRibbons(false); setSelected({ sura, aya }); }}
               onPageChange={(p) => setPage(clampPage(p))}
             />
           </View>
         )}
       </View>
 
-      {noteFor === null && selected === null && (
+      {showRibbons && ribbons !== null && (
+        <RibbonSheet
+          page={page}
+          marks={ribbons}
+          surahNameForPage={(p) => getChapter(getSurahForPage(p))?.name ?? ''}
+          onPlace={placeRibbon}
+          onGo={goToRibbon}
+          onRemove={removeRibbon}
+          onClose={() => setShowRibbons(false)}
+        />
+      )}
+
+      {noteFor === null && selected === null && !showRibbons && (
         <PageScrubber
           page={page}
           totalPages={TOTAL_PAGES}

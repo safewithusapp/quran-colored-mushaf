@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(p, ROOT), 'utf8');
 const source = ts.transpileModule(read('src/store/backupFormat.ts'), {
   compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
 }).outputText;
-const { buildBackup, parseBackup, isBackupKey, BACKUP_NOTE_MAX, BACKUP_MAX_BYTES } = await import(
+const { buildBackup, parseBackup, isBackupKey, BACKUP_NOTE_MAX, BACKUP_MAX_BYTES, BACKUP_RIBBON_IDS, BACKUP_TOTAL_PAGES } = await import(
   'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
 );
 const notesSrc = read('src/store/notesService.ts');
@@ -79,9 +79,54 @@ else {
   if (r.skipped < 15) errors.push(`المتجاهل ${r.skipped} أقل من المتوقع`);
 }
 
+// ٥) 🎀 الفواصل: نفس الألوان ونفس عدد الصفحات في التطبيق، وكل صفحة ترجع كما هي، والقيم الغلط ما تدخل
+const rSrc = ts.transpileModule(read('src/store/ribbons.ts'), {
+  compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+}).outputText;
+const { RIBBONS, parseRibbon, ribbonKey, ribbonsOnPage } = await import(
+  'data:text/javascript;base64,' + Buffer.from(rSrc).toString('base64')
+);
+const PAGES = JSON.parse(read('src/quran/data/pages.json')).totalPages;
+if (BACKUP_TOTAL_PAGES !== PAGES) errors.push(`عدد الصفحات في النسخة ${BACKUP_TOTAL_PAGES} بدل ${PAGES}`);
+if (JSON.stringify([...BACKUP_RIBBON_IDS]) !== JSON.stringify(RIBBONS.map((r) => r.id))) errors.push('ألوان الفواصل في النسخة تختلف عن التطبيق');
+if (new Set(RIBBONS.map((r) => r.color)).size !== RIBBONS.length) errors.push('فيه فاصلين بنفس اللون');
+for (const r of RIBBONS) if (!isBackupKey(ribbonKey(r.id))) errors.push(`الفاصل ${r.id} ما يدخل النسخة`);
+if (isBackupKey('ribbon:pink') || isBackupKey('ribbon:') || isBackupKey('ribbon:red:1')) errors.push('دخل فاصل بلون غريب');
+let ribbonTrips = 0;
+for (let page = 1; page <= PAGES; page++) {
+  const st = RIBBONS.map((r) => [ribbonKey(r.id), JSON.stringify({ page, savedAt: T })]);
+  for (const [, v] of st) if (parseRibbon(v, PAGES)?.page !== page) errors.push(`الفاصل على صفحة ${page} انرفض في التطبيق`);
+  const got = parseBackup(buildBackup(st, T, counts), counts);
+  if (!got.ok || got.counts.ribbons !== RIBBONS.length) { errors.push(`فواصل صفحة ${page} ما رجعت كلها`); continue; }
+  const want = new Map(st);
+  for (const [k, v] of got.entries) if (want.get(k) !== v) errors.push(`الفاصل ${k} على صفحة ${page} رجع مختلف`);
+  ribbonTrips += got.entries.length;
+  const marks = Object.fromEntries(RIBBONS.map((r) => [r.id, { page, savedAt: T }]));
+  if (ribbonsOnPage(marks, page).length !== RIBBONS.length || ribbonsOnPage(marks, page === 1 ? 2 : 1).length !== 0)
+    errors.push(`نقاط الفواصل غلط في صفحة ${page}`);
+}
+const BAD_RIBBONS = [
+  ['red', { page: 0, savedAt: T }], ['green', { page: PAGES + 1, savedAt: T }], ['blue', { page: 1.5, savedAt: T }],
+  ['gold', { page: '5', savedAt: T }], ['red', { page: 5, savedAt: 'أمس' }], ['red', { page: 5 }], ['red', null], ['red', 'x'],
+];
+for (const [, v] of BAD_RIBBONS) {
+  if (parseRibbon(JSON.stringify(v), PAGES) !== null) errors.push(`فاصل غلط انقبل في التطبيق: ${JSON.stringify(v)}`);
+  const got = parseBackup(JSON.stringify({ app: 'quran-colored-mushaf', version: 1, exportedAt: T, ribbons: { red: v } }), counts);
+  if (!got.ok || got.entries.length !== 0) errors.push(`فاصل غلط دخل من ملف: ${JSON.stringify(v)}`);
+}
+for (const bad of [null, '', '{', '"5"', '[]']) if (parseRibbon(bad, PAGES) !== null) errors.push(`قيمة فاصل خربانة انقبلت: ${bad}`);
+{
+  const got = parseBackup(JSON.stringify({ app: 'quran-colored-mushaf', version: 1, exportedAt: T, ribbons: { pink: { page: 5, savedAt: T } } }), counts);
+  if (!got.ok || got.entries.length !== 0 || got.skipped !== 1) errors.push('فاصل بلون غريب دخل من ملف');
+  const old = parseBackup(JSON.stringify({ app: 'quran-colored-mushaf', version: 1, exportedAt: T, highlights: { '2:255': '#FFF59D' } }), counts);
+  if (!old.ok || old.counts.ribbons !== 0 || old.entries.length !== 1) errors.push('ملف قديم بدون فواصل ما انقبل');
+  const broken = JSON.parse(buildBackup([['ribbon:red', '{not json'], ['ribbon:gold', JSON.stringify({ page: 999, savedAt: T })]], T, counts));
+  if (Object.keys(broken.ribbons).length !== 0) errors.push('فاصل خربان في الجوال دخل ملف النسخة');
+}
+
 if (errors.length) {
   console.error(`❌ النسخة الاحتياطية فيها ${errors.length} مشكلة:`);
   errors.slice(0, 20).forEach((e) => console.error('  - ' + e));
   process.exit(1);
 }
-console.log('✅ النسخة الاحتياطية سليمة: ألوان وملاحظات وعلامات كل الـ ٦٢٣٦ آية ترجع كما هي، والملفات الغلط ما يدخل منها شي غلط');
+console.log('✅ النسخة الاحتياطية سليمة: ألوان وملاحظات وعلامات كل الـ ٦٢٣٦ آية، والفواصل الأربعة على كل الـ ٦٠٤ صفحة، ترجع كما هي، والملفات الغلط ما يدخل منها شي غلط');
