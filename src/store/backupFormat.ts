@@ -5,6 +5,7 @@
  *   highlights → { "2:255": "#FFF59D" }                    (لون الآية)
  *   notes      → { "2:255": { text, updatedAt } }           (الملاحظة)
  *   bookmarks  → { "2:255": "2026-12-15T09:00:00.000Z" }    (العلامة)
+ *   ribbons    → { "red": { page: 42, savedAt } }           (الفواصل 🎀، اختياري: الملفات القديمة بدونه سليمة)
  *
  * عند الاستعادة نقبل بس: سورة ١-١١٤، آية داخل عدد آيات سورتها، لون بصيغة #hex،
  * ملاحظة نص عادي (٢٠٠٠ حرف بالكثير)، وتاريخ صحيح. أي شي ثاني يتجاهل.
@@ -21,11 +22,17 @@ export const BACKUP_NOTE_MAX = 2000;
 const COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 const VERSE_KEY_RE = /^(\d{1,3}):(\d{1,3})$/;
 const STORAGE_RE = /^(highlight|note|bookmark):(\d{1,3}):(\d{1,3})$/;
+/** نفس ألوان RIBBONS في ribbons.ts (الفحص يتأكد إنها متطابقة) */
+export const BACKUP_RIBBON_IDS = ['red', 'green', 'blue', 'gold'] as const;
+const RIBBON_STORAGE_RE = /^ribbon:(red|green|blue|gold)$/;
+/** عدد صفحات المصحف (الفحص يتأكد إنه نفس pages.json) */
+export const BACKUP_TOTAL_PAGES = 604;
 
 export interface BackupCounts {
   highlights: number;
   notes: number;
   bookmarks: number;
+  ribbons: number;
 }
 
 export type ParsedBackup =
@@ -34,7 +41,16 @@ export type ParsedBackup =
 
 /** المفاتيح اللي تدخل النسخة الاحتياطية */
 export function isBackupKey(key: string): boolean {
-  return STORAGE_RE.test(key);
+  return STORAGE_RE.test(key) || RIBBON_STORAGE_RE.test(key);
+}
+
+/** فاصل سليم: صفحة من ١ إلى ٦٠٤ وتاريخ صحيح */
+function cleanRibbon(x: unknown): { page: number; savedAt: string } | null {
+  if (!x || typeof x !== 'object') return null;
+  const r = x as { page?: unknown; savedAt?: unknown };
+  if (typeof r.page !== 'number' || !Number.isInteger(r.page) || r.page < 1 || r.page > BACKUP_TOTAL_PAGES) return null;
+  if (!validDate(r.savedAt)) return null;
+  return { page: r.page, savedAt: r.savedAt };
 }
 
 /** «2:255» (أو «02:255») → «2:255» لو الآية موجودة، وإلا null */
@@ -63,7 +79,18 @@ export function buildBackup(stored: [string, string | null][], exportedAt: strin
   const highlights: Record<string, string> = {};
   const notes: Record<string, { text: string; updatedAt: string }> = {};
   const bookmarks: Record<string, string> = {};
+  const ribbons: Record<string, { page: number; savedAt: string }> = {};
   for (const [key, value] of stored) {
+    const rm = RIBBON_STORAGE_RE.exec(key);
+    if (rm && value !== null) {
+      try {
+        const r = cleanRibbon(JSON.parse(value));
+        if (r) ribbons[rm[1]] = r;
+      } catch {
+        // فاصل خربان: ينترك
+      }
+      continue;
+    }
     const m = STORAGE_RE.exec(key);
     if (!m || value === null) continue;
     const vk = verseKey(`${m[2]}:${m[3]}`, verseCounts);
@@ -79,7 +106,7 @@ export function buildBackup(stored: [string, string | null][], exportedAt: strin
       }
     }
   }
-  return JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, highlights, notes, bookmarks });
+  return JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION, exportedAt, highlights, notes, bookmarks, ribbons });
 }
 
 /** يقرأ ملف النسخة ويرجع القيم الجاهزة للحفظ بنفس شكل التخزين */
@@ -97,7 +124,7 @@ export function parseBackup(raw: string, verseCounts: number[]): ParsedBackup {
   if ((d.version as number) > BACKUP_VERSION || (d.version as number) < 1) return { ok: false, error: 'new_version' };
 
   const entries: [string, string][] = [];
-  const counts: BackupCounts = { highlights: 0, notes: 0, bookmarks: 0 };
+  const counts: BackupCounts = { highlights: 0, notes: 0, bookmarks: 0, ribbons: 0 };
   let skipped = 0;
   const section = (name: string): [string, unknown][] => {
     const x = d[name];
@@ -125,6 +152,13 @@ export function parseBackup(raw: string, verseCounts: number[]): ParsedBackup {
     if (vk && validDate(v)) {
       entries.push([`bookmark:${vk}`, v]);
       counts.bookmarks++;
+    } else skipped++;
+  }
+  for (const [k, v] of section('ribbons')) {
+    const r = (BACKUP_RIBBON_IDS as readonly string[]).includes(k) ? cleanRibbon(v) : null;
+    if (r) {
+      entries.push([`ribbon:${k}`, JSON.stringify(r)]);
+      counts.ribbons++;
     } else skipped++;
   }
   return { ok: true, entries, counts, skipped };

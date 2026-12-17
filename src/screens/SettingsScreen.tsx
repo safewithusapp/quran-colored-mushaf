@@ -22,7 +22,7 @@ import FontSizeStepper from '@/parts/FontSizeStepper';
 import { getVerse } from '@/quran/verseService';
 
 const countsText = (c: BackupCounts) =>
-  `${toArabicNumerals(c.highlights)} لون، ${toArabicNumerals(c.notes)} ملاحظة، ${toArabicNumerals(c.bookmarks)} علامة`;
+  `${toArabicNumerals(c.highlights)} لون، ${toArabicNumerals(c.notes)} ملاحظة، ${toArabicNumerals(c.bookmarks)} علامة، ${toArabicNumerals(c.ribbons)} فاصل`;
 
 const RESTORE_ERRORS: Record<string, string> = {
   too_big: 'الملف كبير جدًا، وما يشبه ملف النسخة الاحتياطية.',
@@ -174,7 +174,7 @@ export default function SettingsScreen() {
         </Pressable>
         {backupMsg && <Text style={styles.backupMsg}>{backupMsg}</Text>}
         <Text style={styles.hint}>
-          النسخة فيها ألوانك وملاحظاتك وعلاماتك. احفظ الملف في مكان آمن، وإذا غيّرت جوالك استعده من هنا. الاستعادة تضيف اللي في الملف وما تمسح شي.
+          النسخة فيها ألوانك وملاحظاتك وعلاماتك وفواصلك 🎀. احفظ الملف في مكان آمن، وإذا غيّرت جوالك استعده من هنا. الاستعادة تضيف اللي في الملف وما تمسح شي.
         </Text>
       </View>
 
