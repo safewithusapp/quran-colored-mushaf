@@ -22,6 +22,8 @@ export interface MushafViewProps {
   onCopyText?: (text: string) => void;
   /** صورة الآية جاهزة للمشاركة (PNG) */
   onShareImage?: (fileName: string, dataUrl: string) => void;
+  /** 📖 ضغطة على مكان فاضي في الصفحة (تخفي الأزرار أو ترجعها) */
+  onPageTap?: () => void;
 }
 
 /**
@@ -30,7 +32,7 @@ export interface MushafViewProps {
  * send(): ترسل أمرًا للصفحة (تنتظر لين تجهز الصفحة).
  */
 export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) => void) {
-  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage } = props;
+  const { initialPage, totalPages, theme, colors, notes, goToPage, onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage, onPageTap } = props;
 
   // الصفحة تُبنى مرة وحدة فقط: تغيّر الألوان أو الوضع الليلي أو الصفحة يوصل برسالة، بدون إعادة تحميل
   const html = useMemo(
@@ -54,8 +56,8 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
   useEffect(() => { send({ kind: 'notes', value: notes ?? [] }); }, [notes, send]);
   useEffect(() => { if (goToPage) send({ kind: 'goto', value: goToPage }); }, [goToPage, send]);
 
-  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage });
-  handlers.current = { onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage };
+  const handlers = useRef({ onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage, onPageTap });
+  handlers.current = { onPageChange, onColorRequest, onNoteRequest, onBookmarkRequest, onCopyText, onShareImage, onPageTap };
 
   const handleRaw = useCallback((raw: unknown) => {
     const event: ReaderEvent | null = parseReaderEvent(raw);
@@ -83,6 +85,8 @@ export function useReader(props: MushafViewProps, deliver: (cmd: ReaderCommand) 
       if (verse) deliverRef.current({ kind: 'shareCard', value: buildShareCard(verse) });
     } else if (event.kind === 'shareImage') {
       handlers.current.onShareImage?.(event.value.fileName, event.value.dataUrl);
+    } else if (event.kind === 'pageTap') {
+      handlers.current.onPageTap?.();
     } else if (event.kind === 'error' && __DEV__) {
       console.warn('[mushaf]', event.value);
     }

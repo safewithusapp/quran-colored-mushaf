@@ -89,9 +89,58 @@ for (const key of appearsOn.keys()) if (!shown.has(key)) fail(`وضع النص: 
 if (needsBasmalaHeader(1) || needsBasmalaHeader(9) || !needsBasmalaHeader(2) || !needsBasmalaHeader(114))
   fail('وضع النص: البسملة فوق السورة غلط (الفاتحة بسملتها آية ١، والتوبة بدون بسملة)');
 
+// ٥) 📖 وضع القراءة الكاملة: الضغط على آية أو نافذتها ما يخفي الأزرار، والضغط على مكان فاضي يخفيها
+//    (نشغّل نفس النص اللي ينحط في صفحة القارئ، على عناصر تجريبية)
+{
+  const tapSrc = ts.transpileModule(read('src/quran/mushaf/pageTap.ts'), {
+    compilerOptions: { module: ts.ModuleKind.ES2020, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  const { PAGE_TAP_JS, NOT_PAGE_SELECTOR, chromeShown } = await import('data:text/javascript;base64,' + Buffer.from(tapSrc).toString('base64'));
+  const isPageTap = new Function(`${PAGE_TAP_JS}; return isPageTap;`)();
+  const matches = (el, sel) => sel.split(',').map((x) => x.trim()).some((one) =>
+    one.startsWith('.') ? el.classes.includes(one.slice(1)) : el.tag === one);
+  const el = (tag, classes = [], parent = null) => ({
+    tag, classes, parent,
+    closest(sel) { for (let n = this; n; n = n.parent) if (matches(n, sel)) return n; return null; },
+  });
+  const body = el('body');
+  const slot = el('div', ['slot'], body);
+  const sheet = el('div', ['sheet'], slot);
+  const tag = el('quran-madina-html', [], sheet);
+  const line = el('div', ['quran-madina-html-line'], tag);
+  const verse = el('div', ['quran-madina-html-part', 'quran-madina-html-002-255'], line);
+  const word = el('span', [], verse);
+  const header = el('quran-madina-html-header', [], tag);
+  const popup = el('quran-madina-html-aya-popup', ['quran-madina-html-open'], body);
+  const popupBtn = el('button', [], popup);
+  const pageNum = el('div', ['num'], slot);
+  const cases = [
+    [word, false, false, 'كلمة داخل آية'], [verse, false, false, 'آية'], [header, false, false, 'رأس السورة'],
+    [popupBtn, false, false, 'زر في نافذة الآية'], [popup, false, false, 'نافذة الآية'],
+    [sheet, true, true, 'مكان فاضي في الصفحة'], [slot, true, true, 'حافة الصفحة'], [pageNum, true, true, 'رقم الصفحة'],
+    [line, true, true, 'فراغ في السطر'], [body, true, true, 'خلفية القارئ'],
+    [sheet, true, false, 'مكان فاضي والنافذة مفتوحة', true], [null, false, false, 'بدون عنصر'], [{}, false, false, 'نص بدون closest'],
+  ];
+  for (const [target, want, , label, popupOpen = false] of cases)
+    if (isPageTap(target, popupOpen) !== (want && !popupOpen)) fail(`وضع القراءة الكاملة: الضغط على «${label}» نتيجته غلط`);
+  // أسماء عناصر المكتبة اللي نعتمد عليها موجودة فعلًا في المحرك المضمّن
+  const engineJs = JSON.parse(read('src/quran/mushaf/engine.json')).js;
+  for (const piece of ['var name = "quran-madina-html"', '`${name}-aya-popup`', '`${name}-open`', '`${name}-part`', '"quran-madina-html-header"'])
+    if (!engineJs.includes(piece)) fail(`وضع القراءة الكاملة: المحرك ما فيه ${piece}`);
+  for (const sel of ['.quran-madina-html-part', 'quran-madina-html-aya-popup', 'quran-madina-html-header'])
+    if (!NOT_PAGE_SELECTOR.includes(sel)) fail(`وضع القراءة الكاملة: ${sel} ناقص من العناصر المستثناة`);
+  const host = read('src/quran/mushaf/hostPage.ts');
+  if (!host.includes('${PAGE_TAP_JS}') || !host.includes("quran-madina-html-aya-popup.quran-madina-html-open") || !/post\('pageTap', null\);\n  \}, true\);/.test(host))
+    fail('وضع القراءة الكاملة: صفحة القارئ ما تستخدم نفس فحص الضغطة قبل قفل النافذة');
+  // الأزرار ترجع دائمًا لو فيه نافذة مفتوحة أو وضع «النص»
+  for (const hidden of [false, true]) for (const sheetOpen of [false, true]) for (const textMode of [false, true])
+    if (chromeShown(hidden, { sheet: sheetOpen, textMode }) !== (!hidden || sheetOpen || textMode))
+      fail(`وضع القراءة الكاملة: إظهار الأزرار غلط (${hidden}, ${sheetOpen}, ${textMode})`);
+}
+
 if (errors.length) {
   console.error(`❌ ${errors.length} مشكلة في صفحات المصحف:`);
   for (const e of errors.slice(0, 50)) console.error(` - ${e}`);
   process.exit(1);
 }
-console.log('✅ صفحات المصحف سليمة: ٦٠٤ صفحة مضمّنة في التطبيق، تطابق المصدر بايتًا ببايت، ووضع «النص» يعرض آيات كل صفحة بالضبط');
+console.log('✅ صفحات المصحف سليمة: ٦٠٤ صفحة مضمّنة في التطبيق، تطابق المصدر بايتًا ببايت، ووضع «النص» يعرض آيات كل صفحة بالضبط، والضغط على الآية ما يخفي الأزرار');

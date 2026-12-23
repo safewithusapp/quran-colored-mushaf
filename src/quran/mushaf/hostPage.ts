@@ -10,6 +10,7 @@
 
 import engine from './engine.json';
 import { isPngDataUrl, ShareCard } from '../shareCard';
+import { PAGE_TAP_JS } from './pageTap';
 
 /** عنوان وهمي لا يُفتح أبدًا: كل طلب له يُرد عليه من الملفات المضمّنة */
 export const OFFLINE_BASE = 'https://qmh.offline/';
@@ -54,6 +55,7 @@ export type ReaderEvent =
   | { kind: 'bookmark'; value: { sura: number; aya: number } }
   | { kind: 'copy'; value: { sura: number; aya: number } }
   | { kind: 'shareImage'; value: { fileName: string; dataUrl: string } }
+  | { kind: 'pageTap'; value: null }
   | { kind: 'error'; value: string };
 
 /** أمر من التطبيق إلى صفحة القارئ */
@@ -104,6 +106,8 @@ export function parseReaderEvent(raw: unknown): ReaderEvent | null {
         && isPngDataUrl(msg.value.dataUrl)
         ? { kind: 'shareImage', value: { fileName: msg.value.fileName, dataUrl: msg.value.dataUrl } }
         : null;
+    case 'pageTap':
+      return { kind: 'pageTap', value: null };
     case 'error':
       return { kind: 'error', value: String(msg.value) };
     default:
@@ -278,6 +282,14 @@ export function readerPage({ initialPage, totalPages, theme, colorActionTitle, n
     });
   }, { root: book, threshold: [0.6] });
   slots.forEach(function (s) { observer.observe(s); });
+
+  // 📖 وضع القراءة الكاملة: ضغطة على مكان فاضي في الصفحة تخفي أزرار التطبيق أو ترجعها
+  // (نشيّك قبل ما تنقفل نافذة الآية: لو كانت مفتوحة، الضغطة تقفلها بس)
+  ${PAGE_TAP_JS}
+  document.addEventListener('click', function (e) {
+    var popupWasOpen = !!document.querySelector('quran-madina-html-aya-popup.quran-madina-html-open');
+    if (isPageTap(e.target, popupWasOpen)) post('pageTap', null);
+  }, true);
 
   // ⌨️ الأسهم في معاينة الويب: اليسار = الصفحة التالية (مثل المصحف)
   document.addEventListener('keydown', function (e) {

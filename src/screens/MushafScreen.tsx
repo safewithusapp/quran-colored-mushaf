@@ -12,7 +12,7 @@
  * 💡 الشاشة تبقى مضيئة طول ما المصحف مفتوح.
  * النص والخط وتقسيم الصفحات كلها مضمّنة في التطبيق (بدون إنترنت)، من مصدر واحد مفحوص.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, StatusBar, Alert } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -26,6 +26,7 @@ import ReaderHeader from '@/parts/ReaderHeader';
 import NoteSheet from '@/parts/NoteSheet';
 import PageScrubber from '@/parts/PageScrubber';
 import RibbonSheet from '@/parts/RibbonSheet';
+import { chromeShown } from '@/quran/mushaf/pageTap';
 import { RIBBONS, RibbonId, ribbonsOnPage } from '@/store/ribbons';
 import { RibbonMarks, clearRibbon, getRibbons, setRibbon } from '@/store/ribbonService';
 import { getAllNotes, saveNote, deleteNote } from '@/store/notesService';
@@ -190,10 +191,27 @@ export default function MushafScreen() {
 
   const surahName = getChapter(getSurahForPage(page))?.name ?? '';
 
+  // 📖 وضع القراءة الكاملة: ضغطة على مكان فاضي في الصفحة تخفي الأزرار، وضغطة ثانية ترجعها
+  const [chromeHidden, setChromeHidden] = useState(false);
+  const showChrome = chromeShown(chromeHidden, {
+    sheet: selected !== null || noteFor !== null || showRibbons,
+    textMode,
+  });
+  const tapHintShown = useRef(false);
+  const handlePageTap = useCallback(() => {
+    const hide = !chromeHidden;
+    setChromeHidden(hide);
+    if (hide && !tapHintShown.current) {
+      tapHintShown.current = true;
+      setToast('📖 اضغط على الصفحة مرة ثانية ترجع الأزرار');
+    }
+  }, [chromeHidden]);
+
   return (
     <View style={[styles.root, { backgroundColor: colors.backgroundCard }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.backgroundCard} translucent={false} />
+      <StatusBar hidden={!showChrome} barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.backgroundCard} translucent={false} />
 
+      {showChrome && (
       <ReaderHeader
         surahName={surahName}
         juzNumber={getJuzForPage(page)}
@@ -205,6 +223,7 @@ export default function MushafScreen() {
         onRibbons={() => { setSelected(null); setNoteFor(null); setShowRibbons((v) => !v); }}
         ribbonColorsHere={ribbonColorsHere}
       />
+      )}
 
       {/* صفحة المصحف تبقى بمقاسها تحت وضع «النص»، عشان ترجع لها على طول وبنفس حجمها */}
       <View style={styles.pageArea}>
@@ -215,6 +234,7 @@ export default function MushafScreen() {
           colors={highlights}
           goToPage={goTo}
           onPageChange={setPage}
+          onPageTap={handlePageTap}
           onColorRequest={(sura, aya) => { setNoteFor(null); setShowRibbons(false); setSelected({ sura, aya }); }}
           notes={noteKeys}
           onNoteRequest={(sura, aya) => { setSelected(null); setShowRibbons(false); setNoteFor({ sura, aya }); }}
@@ -256,7 +276,7 @@ export default function MushafScreen() {
         />
       )}
 
-      {noteFor === null && selected === null && !showRibbons && (
+      {showChrome && noteFor === null && selected === null && !showRibbons && (
         <PageScrubber
           page={page}
           totalPages={TOTAL_PAGES}
